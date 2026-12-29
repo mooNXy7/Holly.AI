@@ -1,0 +1,21 @@
+# build artifacts
+dist/
+build/
+*.apk
+*.idsig
+
+# signing material — nunca versionar
+holly.keystore
+*.keystore
+*.jks
+*.p12
+
+# secrets / local env
+.env
+.env.*
+*.token
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp

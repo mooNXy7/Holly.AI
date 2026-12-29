@@ -1,0 +1,5 @@
+{
+  "pt": "Sistema de atualização OTA automático ativado: o app agora consulta o manifesto oficial, baixa a nova versão com verificação SHA-256 e instala por cima da anterior. Também estreia o site oficial com download sempre apontando para a última versão, histórico de releases e notas de atualização.",
+  "en": "Automatic over-the-air updates are now live: the app checks the official manifest, downloads the new version with SHA-256 verification and installs it over the previous one. The official site also launches, with a download button that always points to the latest version, release history and changelogs.",
+  "es": "El sistema de actualización OTA automática ya está activo: la app consulta el manifiesto oficial, descarga la nueva versión con verificación SHA-256 y la instala sobre la anterior. También debuta el sitio oficial, con descarga que siempre apunta a la última versión, historial de releases y notas de novedades."
+}

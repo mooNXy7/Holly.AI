@@ -1,0 +1,3806 @@
+(function () {
+  'use strict';
+
+  // ---------- constants & storage ----------
+  var LS_SETTINGS = 'holly_settings_v1';
+  var LS_CHATS = 'holly_chats_v1';
+  var LS_SESSIONS = 'holly_sessions_v1';
+  var LS_CUSTOM = 'holly_custom_v1';
+  var LS_LIKES = 'holly_likes_v1';
+  var LS_SONGS = 'holly_songs_v1';
+
+  var DEFAULTS = {
+    ageOk: false,
+    lang: 'pt',
+    userName: '',
+    otaUrl: '',
+    textProvider: 'pollinations',
+    pollModel: 'openai-fast',
+    hordeTextModel: 'koboldcpp/gemma-4-31B-it-heretic',
+    customBase: '',
+    customKey: '',
+    customModel: '',
+    imgProvider: 'pollinations',
+    imgModel: 'flux',
+    hordeImgModel: 'WAI-NSFW-illustrious-SDXL',
+    imgSize: '512x768',
+    userPhoto: '',
+    voiceNatural: true,
+    accountEmail: '',
+    accounts: {}
+  };
+
+  var HORDE_IMG_MODELS = [
+    ['WAI-NSFW-illustrious-SDXL', 'WAI-NSFW-illustrious-SDXL · anime realista NSFW'],
+    ['WAI-ANI-NSFW-PONYXL', 'WAI-ANI-NSFW-PONYXL · anime NSFW'],
+    ['Grapefruit Hentai', 'Grapefruit Hentai · hentai'],
+    ['Pony Diffusion XL', 'Pony Diffusion XL · versátil'],
+    ['CyberRealistic Pony', 'CyberRealistic Pony · realista'],
+    ['Realistic Vision', 'Realistic Vision · foto realista'],
+    ['Juggernaut XL', 'Juggernaut XL · fotorrealista'],
+    ['AlbedoBase XL (SDXL)', 'AlbedoBase XL · fila rápida'],
+    ['AbyssOrangeMix-AfterDark', 'AbyssOrangeMix AfterDark · NSFW'],
+    ['MeinaMix', 'MeinaMix · anime rápido'],
+    ['Flux.1-Schnell fp8 (Compact)', 'Flux.1-Schnell · rápido'],
+    ['Z-Image-Turbo', 'Z-Image-Turbo'],
+    ['AMPonyXL', 'AMPonyXL'],
+    ['Anything v5', 'Anything v5']
+  ];
+  var POLL_IMG_MODELS = [
+    ['flux', 'Flux · realista NSFW (recomendado)'],
+    ['zimage', 'Z-Image · rápido'],
+    ['turbo', 'Turbo · mais rápido'],
+    ['sana', 'Sana · leve']
+  ];
+
+  var ACCENTS = [
+    ['#ff4d9d', '#c04bff'],
+    ['#ff6a3d', '#ff3d6e'],
+    ['#6d5dfc', '#38bdf8'],
+    ['#10b981', '#84cc16'],
+    ['#f59e0b', '#ef4444'],
+    ['#8b5cf6', '#ec4899']
+  ];
+
+  var CHIP_DEFS = ['all', 'hot', 'nudes', 'romance', 'mafia', 'vampire', 'fantasy', 'mine'];
+
+  // ---------- i18n ----------
+  function lang() {
+    return (S && S.lang && window.HOLLY_I18N && window.HOLLY_I18N[S.lang]) ? S.lang : 'pt';
+  }
+  function t(key, vars) {
+    var dict = (window.HOLLY_I18N && window.HOLLY_I18N[lang()]) || {};
+    var base = (window.HOLLY_I18N && window.HOLLY_I18N.pt) || {};
+    var s = (dict[key] != null ? dict[key] : (base[key] != null ? base[key] : key));
+    if (vars) {
+      Object.keys(vars).forEach(function (k) {
+        s = s.split('{' + k + '}').join(String(vars[k]));
+      });
+    }
+    return s;
+  }
+  function applyI18n() {
+    try { document.documentElement.lang = t('html.lang'); } catch (e) {}
+    $$('[data-i18n]').forEach(function (el) {
+      el.textContent = t(el.getAttribute('data-i18n'));
+    });
+    $$('[data-i18n-ph]').forEach(function (el) {
+      el.setAttribute('placeholder', t(el.getAttribute('data-i18n-ph')));
+    });
+    $$('[data-i18n-title]').forEach(function (el) {
+      el.title = t(el.getAttribute('data-i18n-title'));
+    });
+    $$('.lang-btn').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-setlang') === lang());
+    });
+    var lv = $('#leaving');
+    if (lv && lv.firstElementChild) {
+      var h2 = lv.querySelector('h2'); var p = lv.querySelector('p');
+      if (h2) h2.textContent = t('leaving.title');
+      if (p) p.textContent = t('leaving.sub');
+    }
+    var tz = $('#imgSize');
+    if (tz) {
+      var map = { '512x768': 'sz.portrait', '512x512': 'sz.square', '768x512': 'sz.landscape' };
+      Array.prototype.forEach.call(tz.options, function (o) {
+        if (map[o.value]) o.textContent = t(map[o.value]);
+      });
+    }
+    var tp = $('#setTextProvider');
+    if (tp) {
+      var tpm = { pollinations: 'tp.pollinations', horde: 'tp.horde', custom: 'tp.custom' };
+      Array.prototype.forEach.call(tp.options, function (o) { if (tpm[o.value]) o.textContent = t(tpm[o.value]); });
+    }
+    var ip = $('#setImgProvider');
+    if (ip) {
+      var ipm = { pollinations: 'ip.pollinations', horde: 'ip.horde' };
+      Array.prototype.forEach.call(ip.options, function (o) { if (ipm[o.value]) o.textContent = t(ipm[o.value]); });
+    }
+  }
+  function pickLangText(c, base) {
+    var v = c && c[base + '_' + lang()];
+    if (v) return v;
+    if (base === 'brief' && lang() === 'en' && c && c.brief_en) return c.brief_en;
+    return c ? c[base] : '';
+  }
+
+  function readJSON(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      var v = JSON.parse(raw);
+      return v == null ? fallback : v;
+    } catch (e) { return fallback; }
+  }
+  function writeJSON(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+    catch (e) { return false; }
+  }
+
+  var S = Object.assign({}, DEFAULTS, readJSON(LS_SETTINGS, {}));
+  if (!S.accounts || typeof S.accounts !== 'object') S.accounts = {};
+  if (window.localStorage && window.localStorage.getItem('holly_settings_v1')) {
+    // do not clobber an existing user name with the new blank default
+    if (S.userName == null) S.userName = '';
+  }
+  var sessions = loadSessions();
+  var likes = readJSON(LS_LIKES, {});
+  if (!likes || typeof likes !== 'object' || Array.isArray(likes)) likes = {};
+  var customChars = readJSON(LS_CUSTOM, []);
+  if (!Array.isArray(customChars)) customChars = [];
+  var songs = readJSON(LS_SONGS, {});
+  if (!songs || typeof songs !== 'object' || Array.isArray(songs)) songs = {};
+  var seedChars = [];
+  var chars = [];
+  function buildChars() {
+    var legacy = (window.HOLLY_SEED || []).map(function (c) {
+      var tr = (window.HOLLY_PT_LEGACY || {})[c.id];
+      var copy = Object.assign({ builtin: true }, c);
+      if (tr) {
+        if (tr.brief_pt) copy.brief_pt = tr.brief_pt;
+        if (tr.greeting_pt) copy.greeting_pt = tr.greeting_pt;
+      }
+      return copy;
+    });
+    var hot = (window.HOLLY_HOT || []).map(function (c) { return Object.assign({ builtin: true }, c); });
+    seedChars = hot.concat(legacy);
+    chars = seedChars.concat(customChars);
+  }
+  buildChars();
+
+  var state = {
+    screen: 'home',
+    filterTag: 'all',
+    search: '',
+    activeId: null,
+    replying: false,
+    chatError: '',
+    gallery: [],
+    imgBusy: false,
+    imgToken: null,
+    createFrom: 'home',
+    pickingAccent: 0,
+    phone: null,
+    createAvatar: '',
+    editCharId: null,
+    songBusy: false
+  };
+
+  // ---------- dom helpers ----------
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function fmtText(s) {
+    return esc(s).replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+  }
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function fmtTime(ts) {
+    try {
+      var d = new Date(ts || Date.now());
+      return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    } catch (e) { return ''; }
+  }
+  function sleep(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $('#toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.add('hidden'); }, 2800);
+  }
+
+  function openModal(html) {
+    $('#modalRoot').innerHTML = '<div class="modal-back"><div class="modal">' + html + '</div></div>';
+    var back = $('.modal-back');
+    if (back) back.addEventListener('mousedown', function (e) { if (e.target === back) closeModal(); });
+  }
+  function closeModal() { state.phone = null; $('#modalRoot').innerHTML = ''; }
+
+  function confirmModal(title, text, okLabel, danger, onOk) {
+    openModal(
+      '<h3>' + esc(title) + '</h3><p>' + esc(text) + '</p>' +
+      '<div class="modal-actions"><button class="btn outline" id="mCancel">' + esc(t('confirm.cancel')) + '</button>' +
+      '<button class="btn ' + (danger ? 'danger' : 'primary') + '" id="mOk">' + esc(okLabel) + '</button></div>'
+    );
+    $('#mCancel').onclick = closeModal;
+    $('#mOk').onclick = function () { closeModal(); onOk(); };
+  }
+
+
+  // ---------- OTA updates ----------
+  var LS_OTA = 'holly_ota_v1';
+  var otaTasks = new Map();
+  var otaSeq = 0;
+  var ota = {
+    popupOpen: false,
+    checking: false,
+    manifest: null,
+    phase: 'idle',
+    err: '',
+    downloaded: 0,
+    total: 0,
+    jobId: null,
+    pendingPermission: false
+  };
+
+  window.__hollyOtaProgress = function (id, done, total) {
+    var task = otaTasks.get(id);
+    if (!task) return;
+    ota.downloaded = Number(done) || 0;
+    if (Number(total) > 0) ota.total = Number(total);
+    if (ota.phase === 'downloading') updateOtaProgressUI();
+  };
+  window.__hollyOtaDone = function (id, ok, err) {
+    var task = otaTasks.get(id);
+    if (!task) return;
+    otaTasks.delete(id);
+    if (ok) task.resolve({ ok: true });
+    else task.reject(new Error(err || 'download_failed'));
+  };
+  window.__hollyOtaResult = function (id, ok, err) {
+    var task = otaTasks.get(id);
+    if (!task) return;
+    otaTasks.delete(id);
+    if (ok) task.resolve({ ok: true });
+    else task.reject(new Error(err || 'install_failed'));
+  };
+
+  function otaConfig() {
+    return window.HOLLY_OTA_CONFIG || {};
+  }
+  function otaNativeAvailable() {
+    return !!(window.HollyNative && typeof window.HollyNative.otaDownload === 'function');
+  }
+  function otaCurrentInfo() {
+    var info = { versionCode: 0, versionName: '' };
+    try {
+      if (window.HollyNative && typeof window.HollyNative.versionInfo === 'function') {
+        var parsed = JSON.parse(window.HollyNative.versionInfo());
+        if (parsed && typeof parsed === 'object') info = parsed;
+      }
+    } catch (e) {}
+    if (!info.versionCode) {
+      var cfg = otaConfig();
+      info.versionCode = cfg.sourceVersionCode || 0;
+      info.versionName = cfg.sourceVersionName || '';
+    }
+    return { versionCode: Number(info.versionCode) || 0, versionName: String(info.versionName || '') };
+  }
+  function otaManifestUrl() {
+    var raw = S.otaUrl != null && S.otaUrl !== '' ? S.otaUrl : (otaConfig().manifestUrl || '');
+    return String(raw || '').trim();
+  }
+  function otaResolveUrl(base, rel) {
+    if (!rel) return '';
+    if (/^https?:\/\//i.test(rel)) return rel;
+    try { return new URL(rel, base).href; } catch (e) {
+      var i = String(base || '').lastIndexOf('/');
+      return i >= 0 ? base.slice(0, i + 1) + rel : rel;
+    }
+  }
+  function otaStore() {
+    var v = readJSON(LS_OTA, {});
+    return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+  }
+  function otaSnoozedFor(code) {
+    return Number(otaStore().snoozeCode) === Number(code);
+  }
+  function otaFormatBytes(n) {
+    n = Number(n) || 0;
+    if (n <= 0) return '';
+    var out;
+    if (n >= 1048576) {
+      out = (n / 1048576).toFixed(1) + ' MB';
+      if (lang() === 'pt') out = out.replace('.', ',');
+      return out;
+    }
+    if (n >= 1024) return Math.round(n / 1024) + ' KB';
+    return n + ' B';
+  }
+  function otaNotes(m) {
+    if (!m || !m.notes) return '';
+    if (typeof m.notes === 'string') return m.notes;
+    var l = lang();
+    return m.notes[l] || m.notes.pt || m.notes.en || m.notes.es || '';
+  }
+  function otaErrorText(msg) {
+    var m = String(msg || '');
+    if (m === 'sha256_mismatch') return t('ota.err_sha');
+    if (m === 'size_mismatch') return t('ota.err_size');
+    if (m === 'missing_file') return t('ota.err_missing');
+    if (m.indexOf('http_') === 0) return t('ota.err_http', { code: m.slice(5) });
+    if (m === 'invalid_manifest') return t('ota.invalid_manifest');
+    return m || t('ota.err_generic');
+  }
+
+  function otaFetchManifest(url) {
+    return http('GET', url, { 'Accept': 'application/json', 'Cache-Control': 'no-cache' }, null).then(function (resp) {
+      if (!resp || resp.status < 200 || resp.status >= 300) throw new Error('http_' + (resp ? resp.status : 0));
+      var data = null;
+      try { data = JSON.parse(resp.text); } catch (e) {}
+      if (!data || typeof data !== 'object') throw new Error('invalid_manifest');
+      var code = Number(data.versionCode);
+      var name = String(data.versionName || '').trim();
+      var apk = String(data.apkUrl || '').trim();
+      var sha = String(data.sha256 || '').trim();
+      if (!(code > 0) || !name || !apk || !/^[0-9a-fA-F]{64}$/.test(sha)) throw new Error('invalid_manifest');
+      return {
+        versionCode: code,
+        versionName: name,
+        apkUrl: apk,
+        sha256: sha.toLowerCase(),
+        size: Number(data.size) || 0,
+        notes: data.notes || ''
+      };
+    });
+  }
+
+  function otaCheck(manual) {
+    if (ota.checking) return Promise.resolve(null);
+    var url = otaManifestUrl();
+    if (!url) {
+      if (manual) toast(t('ota.no_url'));
+      return Promise.resolve(null);
+    }
+    ota.checking = true;
+    if (manual) toast(t('ota.checking'));
+    return otaFetchManifest(url).then(function (m) {
+      ota.checking = false;
+      var st = otaStore();
+      st.lastCheck = Date.now();
+      writeJSON(LS_OTA, st);
+      var cur = otaCurrentInfo();
+      if (m.versionCode > cur.versionCode) {
+        m.resolvedApkUrl = otaResolveUrl(url, m.apkUrl);
+        if (ota.popupOpen) { ota.manifest = m; renderOtaPopup(); return m; }
+        if (!manual && otaSnoozedFor(m.versionCode)) return m;
+        otaShowPopup(m);
+        return m;
+      }
+      if (manual) toast(t('ota.up_to_date', { version: cur.versionName || '?' }));
+      return m;
+    }).catch(function (err) {
+      ota.checking = false;
+      if (manual) {
+        var msg = err && err.message;
+        toast(msg === 'invalid_manifest' ? t('ota.invalid_manifest') : t('ota.error_network'));
+      }
+      return null;
+    });
+  }
+
+  function otaMaybeAutoCheck() {
+    var cfg = otaConfig();
+    if (cfg.autoCheck === false) return;
+    if (!otaManifestUrl()) return;
+    setTimeout(function () { otaCheck(false); }, Number(cfg.checkDelayMs) || 1200);
+  }
+
+  function otaShowPopup(m) {
+    ota.popupOpen = true;
+    ota.manifest = m;
+    ota.phase = 'ready';
+    ota.err = '';
+    ota.downloaded = 0;
+    ota.total = Number(m.size) || 0;
+    ota.pendingPermission = false;
+    renderOtaPopup();
+  }
+
+  function otaStatusHtml(phase) {
+    if (phase === 'downloading') {
+      var pct = ota.total > 0 ? Math.min(100, Math.round(ota.downloaded * 100 / ota.total)) : 0;
+      return '<div class="ota-progress"><div class="ota-progress-bar"><i id="otaBar" style="width:' + pct + '%"></i></div>' +
+        '<div class="ota-progress-text" id="otaProgressText">' + esc(t('ota.downloading', { pct: pct })) + '</div></div>';
+    }
+    if (phase === 'verifying') {
+      return '<div class="ota-progress"><div class="ota-progress-bar"><i style="width:100%"></i></div>' +
+        '<div class="ota-progress-text">' + esc(t('ota.verifying')) + '</div></div>';
+    }
+    if (phase === 'installing') return '<div class="ota-status info">' + esc(t('ota.installing')) + '</div>';
+    if (phase === 'installed') return '<div class="ota-status info">' + esc(t('ota.installed')) + '</div>';
+    if (phase === 'permission') return '<div class="ota-status warn">' + esc(t('ota.permission_text')) + '</div>';
+    if (phase === 'error') return '<div class="ota-status err">' + esc(t('ota.error', { err: ota.err || t('ota.err_generic') })) + '</div>';
+    return '';
+  }
+
+  function renderOtaPopup() {
+    var root = $('#otaRoot');
+    var m = ota.manifest;
+    if (!root || !m) return;
+    if (!ota.popupOpen) { root.classList.add('hidden'); root.innerHTML = ''; return; }
+    var cur = otaCurrentInfo();
+    var name = String(S.userName || '').trim();
+    var hello = name ? t('ota.hello', { name: name, version: m.versionName }) : t('ota.hello_anon', { version: m.versionName });
+    var notes = otaNotes(m);
+    var sizeTxt = otaFormatBytes(ota.total || m.size || 0);
+    var sizePart = sizeTxt ? ' · ' + sizeTxt : '';
+    var busy = ota.phase === 'downloading' || ota.phase === 'verifying' || ota.phase === 'installing';
+    var btnLabel = ota.phase === 'permission' ? t('ota.permission_btn') : t('ota.update');
+    root.innerHTML =
+      '<div class="ota-back"><div class="ota-card" role="dialog" aria-modal="true">' +
+        '<div class="ota-head">' +
+          '<div class="ota-icon">✦</div>' +
+          '<div style="flex:1;min-width:0">' +
+            '<div class="ota-badge">' + esc(t('ota.badge')) + '</div>' +
+            '<div class="ota-title">' + esc(t('ota.title')) + '</div>' +
+            '<div class="ota-ver">v' + esc(m.versionName) + sizePart + ' · code ' + esc(m.versionCode) + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ota-hello">' + esc(hello) + '</div>' +
+        '<div class="ota-from">' + esc(t('ota.version_line', { from: cur.versionName || '?', to: m.versionName, size: sizeTxt || '—' })) + '</div>' +
+        '<div class="ota-notes-title">' + esc(t('ota.notes_title')) + '</div>' +
+        (notes ? '<div class="ota-notes">' + esc(notes) + '</div>' : '') +
+        otaStatusHtml(ota.phase) +
+        '<div class="ota-actions">' +
+          '<button class="btn primary" id="otaUpdateBtn"' + (busy ? ' disabled' : '') + '>' + esc(btnLabel) + '</button>' +
+          '<button class="btn outline" id="otaLaterBtn">' + esc(t('ota.later')) + '</button>' +
+        '</div>' +
+      '</div></div>';
+    root.classList.remove('hidden');
+    var upd = $('#otaUpdateBtn');
+    if (upd) upd.onclick = otaPrimaryAction;
+    var later = $('#otaLaterBtn');
+    if (later) later.onclick = otaLater;
+  }
+
+  function updateOtaProgressUI() {
+    var pct = ota.total > 0 ? Math.min(100, Math.round(ota.downloaded * 100 / ota.total)) : 0;
+    var bar = $('#otaBar');
+    if (bar) bar.style.width = pct + '%';
+    var txt = $('#otaProgressText');
+    if (txt) txt.textContent = t('ota.downloading', { pct: pct });
+  }
+
+  function otaHidePopup() {
+    ota.popupOpen = false;
+    ota.phase = 'idle';
+    ota.err = '';
+    ota.pendingPermission = false;
+    ota.jobId = null;
+    var root = $('#otaRoot');
+    if (root) { root.innerHTML = ''; root.classList.add('hidden'); }
+  }
+
+  function otaLater() {
+    var m = ota.manifest;
+    if (ota.phase === 'downloading') {
+      try { if (window.HollyNative && typeof window.HollyNative.otaCancel === 'function') window.HollyNative.otaCancel(); } catch (e) {}
+      if (ota.jobId && otaTasks.has(ota.jobId)) {
+        var task = otaTasks.get(ota.jobId);
+        otaTasks.delete(ota.jobId);
+        try { task.reject(new Error('cancelled')); } catch (e) {}
+      }
+    }
+    if (m) {
+      var st = otaStore();
+      st.snoozeCode = m.versionCode;
+      st.snoozeAt = Date.now();
+      writeJSON(LS_OTA, st);
+    }
+    otaHidePopup();
+  }
+
+  function otaOpenPermission() {
+    ota.pendingPermission = true;
+    try {
+      if (window.HollyNative && typeof window.HollyNative.otaOpenPermission === 'function') {
+        window.HollyNative.otaOpenPermission();
+      }
+    } catch (e) {}
+  }
+
+  function otaPrimaryAction() {
+    if (ota.phase === 'permission') { otaOpenPermission(); return; }
+    if (ota.phase === 'downloading' || ota.phase === 'verifying' || ota.phase === 'installing') return;
+    if (!otaNativeAvailable()) {
+      ota.phase = 'error';
+      ota.err = t('ota.no_native');
+      renderOtaPopup();
+      return;
+    }
+    otaStartDownload();
+  }
+
+  function otaStartDownload() {
+    var m = ota.manifest;
+    if (!m) return;
+    var url = m.resolvedApkUrl || otaResolveUrl(otaManifestUrl(), m.apkUrl);
+    var id = 'o' + (++otaSeq);
+    ota.phase = 'downloading';
+    ota.err = '';
+    ota.downloaded = 0;
+    ota.total = Number(m.size) || 0;
+    ota.jobId = id;
+    ota.pendingPermission = false;
+    renderOtaPopup();
+    return new Promise(function (resolve, reject) {
+      otaTasks.set(id, { resolve: resolve, reject: reject });
+      try {
+        window.HollyNative.otaDownload(id, url, String(m.sha256), ota.total);
+      } catch (e) {
+        otaTasks.delete(id);
+        reject(e);
+      }
+    }).then(function () {
+      ota.phase = 'verifying';
+      renderOtaPopup();
+      return otaInstallNow();
+    }).catch(function (err) {
+      var msg = (err && err.message) || 'download_failed';
+      if (msg === 'cancelled' || !ota.popupOpen) return;
+      ota.phase = 'error';
+      ota.err = otaErrorText(msg);
+      renderOtaPopup();
+    });
+  }
+
+  function otaInstallNow() {
+    if (!window.HollyNative || typeof window.HollyNative.otaInstall !== 'function') {
+      ota.phase = 'error';
+      ota.err = t('ota.no_native');
+      renderOtaPopup();
+      return Promise.resolve();
+    }
+    var id = 'i' + (++otaSeq);
+    ota.phase = 'installing';
+    ota.jobId = id;
+    renderOtaPopup();
+    return new Promise(function (resolve, reject) {
+      otaTasks.set(id, { resolve: resolve, reject: reject });
+      try {
+        window.HollyNative.otaInstall(id);
+      } catch (e) {
+        otaTasks.delete(id);
+        reject(e);
+      }
+    }).then(function () {
+      ota.pendingPermission = false;
+      ota.phase = 'installed';
+      renderOtaPopup();
+    }).catch(function (err) {
+      var msg = (err && err.message) || 'install_failed';
+      if (!ota.popupOpen) return;
+      if (msg === 'permission') {
+        ota.phase = 'permission';
+        ota.err = '';
+        ota.pendingPermission = true;
+        renderOtaPopup();
+        return;
+      }
+      ota.phase = 'error';
+      ota.err = otaErrorText(msg);
+      renderOtaPopup();
+    });
+  }
+
+  window.hollyOtaResume = function () {
+    if (!ota.popupOpen) return;
+    if (ota.phase !== 'permission' || !ota.pendingPermission) return;
+    var can = false;
+    try {
+      if (window.HollyNative && typeof window.HollyNative.otaState === 'function') {
+        var st = JSON.parse(window.HollyNative.otaState());
+        can = !!(st && st.canInstall);
+      }
+    } catch (e) {}
+    if (can) {
+      ota.pendingPermission = false;
+      otaInstallNow();
+    }
+  };
+  window.hollyOtaCheck = function (manual) { return otaCheck(!!manual); };
+
+  function updateOtaSettingsInfo() {
+    var el = $('#otaCurrent');
+    if (!el) return;
+    var cur = otaCurrentInfo();
+    el.textContent = t('me.ota_current', { version: cur.versionName || '?', code: cur.versionCode || 0 });
+  }
+
+  // ---------- native bridge: buffered http ----------
+  var reqSeq = 0;
+  var pending = new Map();
+
+  function b64ToBytes(b64) {
+    var bin = atob(b64 || '');
+    var len = bin.length;
+    var out = new Uint8Array(len);
+    for (var i = 0; i < len; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  window.__hollyHttp = function (id, status, b64, err) {
+    var p = pending.get(id);
+    if (!p) return;
+    pending.delete(id);
+    if (err) { p.reject(new Error(err)); return; }
+    var bytes = b64ToBytes(b64 || '');
+    var text = '';
+    try { text = new TextDecoder('utf-8').decode(bytes); } catch (e) { text = b64 || ''; }
+    p.resolve({ status: status, b64: b64 || '', bytes: bytes, text: text });
+  };
+
+  function http(method, url, headers, body) {
+    return new Promise(function (resolve, reject) {
+      if (!window.HollyNative || !window.HollyNative.request) {
+        reject(new Error('Native bridge unavailable — open this inside the Holly.Ai app.'));
+        return;
+      }
+      var id = 'r' + (++reqSeq);
+      pending.set(id, { resolve: resolve, reject: reject });
+      try {
+        window.HollyNative.request(id, url, method, JSON.stringify(headers || {}), body == null ? '' : String(body));
+      } catch (e) {
+        pending.delete(id);
+        reject(e);
+      }
+    });
+  }
+
+  // ---------- native bridge: streaming http (SSE) ----------
+  var streamSeq = 0;
+  var streams = new Map();
+
+  window.__hollyStreamChunk = function (id, line) {
+    var s = streams.get(id);
+    if (s && s.onChunk) { try { s.onChunk(line); } catch (e) {} }
+  };
+  window.__hollyStreamEnd = function (id, status, errB64) {
+    var s = streams.get(id);
+    if (!s) return;
+    streams.delete(id);
+    var errText = '';
+    if (errB64) {
+      try { errText = new TextDecoder('utf-8').decode(b64ToBytes(errB64)); } catch (e) {}
+    }
+    try { s.onEnd(status, errText); } catch (e) {}
+  };
+
+  function streamHttp(url, headers, body, onChunk) {
+    return new Promise(function (resolve, reject) {
+      if (!window.HollyNative || typeof window.HollyNative.stream !== 'function') {
+        reject(new Error('nostream'));
+        return;
+      }
+      var id = 's' + (++streamSeq);
+      streams.set(id, {
+        onChunk: onChunk,
+        onEnd: function (status, errText) { resolve({ status: status, error: errText }); }
+      });
+      try {
+        window.HollyNative.stream(id, url, 'POST', JSON.stringify(headers || {}), String(body || ''));
+      } catch (e) {
+        streams.delete(id);
+        reject(e);
+      }
+    });
+  }
+
+  function parseJSON(resp) {
+    try { return JSON.parse(resp.text); } catch (e) { return null; }
+  }
+  function sniffMime(bytes, url) {
+    if (bytes && bytes.length > 12) {
+      if (bytes[0] === 0xFF && bytes[1] === 0xD8) return 'image/jpeg';
+      if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47) return 'image/png';
+      if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) return 'image/webp';
+      if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) return 'image/gif';
+    }
+    var u = (url || '').toLowerCase();
+    if (u.indexOf('.png') >= 0) return 'image/png';
+    if (u.indexOf('.webp') >= 0) return 'image/webp';
+    return 'image/jpeg';
+  }
+  function looksLikeImage(bytes) {
+    if (!bytes || bytes.length < 1200) return false;
+    return (bytes[0] === 0xFF && bytes[1] === 0xD8) ||
+      (bytes[0] === 0x89 && bytes[1] === 0x50) ||
+      (bytes[0] === 0x52 && bytes[1] === 0x49) ||
+      (bytes[0] === 0x47 && bytes[1] === 0x49);
+  }
+  function parseRetryAfter(text) {
+    if (!text) return 0;
+    var m = /retry after\s+(\d+)\s*s/i.exec(String(text));
+    if (m) return parseInt(m[1], 10) || 0;
+    try {
+      var j = JSON.parse(text);
+      var msg = j && ((j.error && j.error.message) || j.message || j.errMsg);
+      if (msg) {
+        m = /retry after\s+(\d+)\s*s/i.exec(String(msg));
+        if (m) return parseInt(m[1], 10) || 0;
+      }
+    } catch (e) {}
+    return 0;
+  }
+  async function waitCountdown(sec, token, onTick) {
+    for (var left = Math.max(1, sec); left > 0; left--) {
+      if (token && token.cancelled) return;
+      if (onTick) onTick(left);
+      await sleep(1000);
+    }
+  }
+
+  // ---------- characters ----------
+  function refreshChars() { buildChars(); }
+  function getChar(id) {
+    for (var i = 0; i < chars.length; i++) if (chars[i].id === id) return chars[i];
+    return null;
+  }
+  function charGrad(c) {
+    var g = (c.grad && c.grad.length === 2) ? c.grad : ACCENTS[0];
+    return 'linear-gradient(135deg,' + g[0] + ',' + g[1] + ')';
+  }
+  function avatarHTML(c, cls) {
+    var h = '<div class="avatar ' + (cls || '') + '" style="background:' + charGrad(c) + '">' +
+      '<span>' + esc(c.emoji || (c.name ? c.name[0] : '?')) + '</span>';
+    if (c.avatar) {
+      h += '<img src="' + esc(c.avatar) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">';
+    }
+    return h + '</div>';
+  }
+  function charBrief(c) { return pickLangText(c, 'brief') || ''; }
+  function baseGreeting(c) {
+    var g = pickLangText(c, 'greeting');
+    return g || t('create.default_greeting');
+  }
+  function greetingFor(c, variant) {
+    var v = parseInt(variant, 10) || 0;
+    if (v <= 0) return baseGreeting(c);
+    if (window.hollyGreetingVariant) {
+      try { return window.hollyGreetingVariant(c, lang(), v, displayUserName(), baseGreeting(c)); } catch (e) {}
+    }
+    return baseGreeting(c);
+  }
+  function charGreeting(c) {
+    var rec = sessions[c.id];
+    var v = 0;
+    if (rec && Array.isArray(rec.list)) {
+      for (var i = 0; i < rec.list.length; i++) {
+        if (rec.list[i] && rec.list[i].id === rec.active) v = rec.list[i].variant || 0;
+      }
+    }
+    return greetingFor(c, v);
+  }
+  function charAgeText(c) {
+    if (!c.age) return '';
+    if (lang() === 'en') return c.age + ' yrs';
+    if (lang() === 'es') return c.age + ' años';
+    return c.age + ' anos';
+  }
+
+  // ---------- boot / age gate ----------
+  var splashTimer = null;
+  function hideSplash() {
+    if (splashTimer) { clearTimeout(splashTimer); splashTimer = null; }
+    var sp = $('#splash');
+    if (!sp) return;
+    sp.classList.add('out');
+    setTimeout(function () { if (sp && sp.parentNode) sp.parentNode.removeChild(sp); }, 560);
+  }
+  function boot() {
+    refreshChars();
+    applyI18n();
+    bindEvents();
+    fillSettingsUI();
+    renderChips();
+    renderHome();
+    renderChatsList();
+    renderMyChars();
+    populateImgModels();
+    renderGallery();
+    buildQuickPrompts();
+    if (!S.ageOk) {
+      $('#ageGate').classList.remove('hidden');
+      $('#shell').classList.add('hidden');
+    } else {
+      enterApp();
+    }
+    splashTimer = setTimeout(hideSplash, 620);
+  }
+
+  function enterApp() {
+    $('#ageGate').classList.add('hidden');
+    $('#shell').classList.remove('hidden');
+    showScreen('home');
+    hideSplash();
+    otaMaybeAutoCheck();
+  }
+
+  function showScreen(name) {
+    state.screen = name;
+    $$('.screen').forEach(function (el) { el.classList.toggle('active', el.id === 'screen-' + name); });
+    var nav = $('#bottomNav');
+    nav.style.display = (name === 'chat' || name === 'create') ? 'none' : 'flex';
+    $$('.nav-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === name); });
+    if (name === 'home') renderHome();
+    else if (name === 'moments') renderMoments();
+    else if (name === 'chats') renderChatsList();
+    else if (name === 'imagine') { populateImgModels(); renderGallery(); }
+    else if (name === 'me') { fillSettingsUI(); renderMyChars(); renderAccountUI(); }
+    else if (name === 'chat') { renderChatHeader(); renderMessages(); renderChatError(); renderQuickChips(); }
+  }
+  // ---------- home ----------
+  function charCat(c) {
+    if (c.custom) return 'mine';
+    if (c.cat) return c.cat;
+    var tags = (c.tags || []).map(function (x) { return String(x).toLowerCase(); }).join(' ');
+    if (tags.indexOf('mafia') >= 0) return 'mafia';
+    if (tags.indexOf('vampire') >= 0) return 'vampire';
+    if (tags.indexOf('fantasy') >= 0) return 'fantasy';
+    if (tags.indexOf('romance') >= 0 || tags.indexOf('sweet') >= 0) return 'romance';
+    if (tags.indexOf('naughty') >= 0) return 'hot';
+    return 'other';
+  }
+
+  function renderChips() {
+    var box = $('#chips');
+    if (!box) return;
+    if (CHIP_DEFS.indexOf(state.filterTag) < 0) state.filterTag = 'all';
+    box.innerHTML = CHIP_DEFS.map(function (id) {
+      return '<button class="chip' + (state.filterTag === id ? ' active' : '') + '" data-tag="' + id + '">' + esc(t('chip.' + id)) + '</button>';
+    }).join('');
+  }
+
+  function matchesFilter(c) {
+    var f = state.filterTag;
+    if (f === 'mine') { if (!c.custom) return false; }
+    else if (f !== 'all') {
+      var cat = charCat(c);
+      if (f === 'hot') { if (cat !== 'hot' && cat !== 'nudes') return false; }
+      else if (cat !== f) return false;
+    }
+    var q = state.search.trim().toLowerCase();
+    if (q) {
+      var hay = (c.name + ' ' + charBrief(c) + ' ' + (c.brief || '') + ' ' + (c.tags || []).join(' ') + ' ' + (c.persona || '')).toLowerCase();
+      if (hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  }
+
+  function renderHome() {
+    var list = chars.filter(matchesFilter);
+    var grid = $('#homeGrid');
+    var sub = $('#homeSub');
+    if (sub) sub.textContent = t('home.sub');
+    if (!list.length) {
+      grid.innerHTML = '<div class="empty" style="grid-column:1/-1">' + esc(t('home.empty')) + '</div>';
+      return;
+    }
+    grid.innerHTML = list.map(function (c, idx) {
+      var tags = (c.tags || []).slice(0, 2).join(' · ');
+      var badge = c.custom ? t('card.yours') : (c.age ? charAgeText(c) : tags);
+      return '<article class="card" data-char="' + esc(c.id) + '" style="--i:' + Math.min(idx, 10) + '">' +
+        '<div class="card-media" style="background:' + charGrad(c) + '">' +
+        '<div class="fallback" style="background:' + charGrad(c) + '">' + esc(c.emoji || '✨') + '</div>' +
+        (c.avatar ? '<img src="' + esc(c.avatar) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '') +
+        '<div class="card-shade"></div>' +
+        (badge ? '<div class="card-badge">' + esc(badge) + '</div>' : '') +
+        '<div class="card-info"><div class="card-name">' + esc(c.name) + '</div>' +
+        '<div class="card-brief">' + esc(charBrief(c)) + '</div></div>' +
+        '</div></article>';
+    }).join('');
+  }
+
+  // ---------- sessions storage (chat history per character) ----------
+  function newSession(variant, mode) {
+    var now = Date.now();
+    return {
+      id: 's_' + now + '_' + Math.floor(Math.random() * 100000),
+      title: '',
+      variant: parseInt(variant, 10) || 0,
+      mode: mode || 'hot',
+      memory: '',
+      messages: [],
+      photos: [],
+      updated: now,
+      created: now
+    };
+  }
+  function loadSessions() {
+    var st = readJSON(LS_SESSIONS, null);
+    if (st && typeof st === 'object' && !Array.isArray(st)) return st;
+    st = {};
+    var old = readJSON(LS_CHATS, {});
+    Object.keys(old || {}).forEach(function (id) {
+      var ch = old[id];
+      if (!ch || !Array.isArray(ch.messages)) return;
+      var sid = 's_mig_' + id;
+      st[id] = {
+        active: sid,
+        list: [{
+          id: sid, title: '', variant: 0, mode: 'hot', memory: '',
+          messages: ch.messages,
+          photos: Array.isArray(ch.photos) ? ch.photos.slice(0, 8) : [],
+          updated: ch.updated || Date.now(), created: ch.updated || Date.now()
+        }]
+      };
+    });
+    try { localStorage.setItem(LS_SESSIONS, JSON.stringify(st)); } catch (e) {}
+    return st;
+  }
+  function ensureCharSessions(id) {
+    var rec = sessions[id];
+    if (!rec || typeof rec !== 'object' || !Array.isArray(rec.list)) {
+      rec = { active: '', list: [] };
+      sessions[id] = rec;
+    }
+    rec.list = rec.list.filter(function (x) { return x && typeof x === 'object'; });
+    rec.list.forEach(function (x) {
+      if (!Array.isArray(x.messages)) x.messages = [];
+      if (!Array.isArray(x.photos)) x.photos = [];
+      if (!x.id) x.id = 's_' + Math.random().toString(36).slice(2);
+      if (!x.mode) x.mode = 'hot';
+      if (x.variant == null) x.variant = 0;
+      if (x.memory == null) x.memory = '';
+    });
+    if (!rec.list.length) {
+      var ns = newSession(0, 'hot');
+      rec.list.push(ns);
+      rec.active = ns.id;
+    }
+    if (!rec.list.some(function (x) { return x.id === rec.active; })) rec.active = rec.list[rec.list.length - 1].id;
+    return rec;
+  }
+  function activeSession(id) {
+    var rec = ensureCharSessions(id);
+    for (var i = 0; i < rec.list.length; i++) if (rec.list[i].id === rec.active) return rec.list[i];
+    return rec.list[0];
+  }
+  function chatFor(id) { return activeSession(id); }
+  function sessionTitle(s) {
+    return (s && s.title) ? s.title : t('chat.session.untitled');
+  }
+  function saveChats() {
+    if (writeJSON(LS_SESSIONS, sessions)) return;
+    var stripped = 0;
+    Object.keys(sessions).forEach(function (id) {
+      var rec = sessions[id];
+      ((rec && rec.list) || []).forEach(function (ch) {
+        if (ch && Array.isArray(ch.photos) && ch.photos.length > 1) { ch.photos = ch.photos.slice(0, 1); stripped++; }
+        ((ch && ch.messages) || []).forEach(function (m) {
+          if (m && m.type === 'image' && m.dataUrl) { m.dataUrl = ''; stripped++; }
+        });
+      });
+    });
+    if (!writeJSON(LS_SESSIONS, sessions)) toast(t('toast.storage_full'));
+    else if (stripped) toast(t('toast.storage_stripped'));
+  }
+  function newChatSession(c, variant, mode) {
+    var rec = ensureCharSessions(c.id);
+    var v = (variant == null) ? (rec.list.length % 3) : (parseInt(variant, 10) || 0);
+    var lastMode = rec.list.length ? rec.list[rec.list.length - 1].mode : 'hot';
+    var ns = newSession(v, mode || lastMode);
+    ns.messages.push({ role: 'assistant', content: greetingFor(c, ns.variant), ts: Date.now() });
+    ns.updated = Date.now();
+    rec.list.push(ns);
+    rec.active = ns.id;
+    saveChats();
+    return ns;
+  }
+
+  function lastPreview(chat) {
+    var msgs = chat.messages || [];
+    for (var i = msgs.length - 1; i >= 0; i--) {
+      var m = msgs[i];
+      if (!m) continue;
+      if (m.type === 'image') return t('chats.preview_image', { p: m.prompt || 'image' });
+      if (m.content) return (m.role === 'user' ? t('chats.you') : '') + String(m.content).replace(/\s+/g, ' ').slice(0, 110);
+    }
+    return '';
+  }
+
+  function renderChatsList() {
+    var rows = [];
+    Object.keys(sessions).forEach(function (id) {
+      var c = getChar(id);
+      if (!c) return;
+      var rec = ensureCharSessions(id);
+      var total = 0;
+      rec.list.forEach(function (x) { total += (x.messages || []).length; });
+      if (!total) return;
+      rows.push({ id: id, c: c, chat: activeSession(id), count: rec.list.length });
+    });
+    rows.sort(function (a, b) { return ((b.chat && b.chat.updated) || 0) - ((a.chat && a.chat.updated) || 0); });
+    var sub = $('#chatsSub');
+    if (sub) sub.textContent = rows.length ? (rows.length === 1 ? t('chats.count_one') : t('chats.count_many', { n: rows.length })) : t('chats.sub_default');
+    var box = $('#chatsList');
+    if (!box) return;
+    if (!rows.length) {
+      box.innerHTML = '<div class="empty">' + esc(t('chats.empty')) + '</div>';
+      return;
+    }
+    box.innerHTML = rows.map(function (r) {
+      var more = r.count > 1 ? ' · ' + esc(t('chats.sessions', { n: r.count })) : '';
+      return '<div class="chat-row" data-open="' + esc(r.id) + '">' +
+        avatarHTML(r.c, '') +
+        '<div class="chat-row-main"><div class="chat-row-name">' + esc(r.c.name) + '</div>' +
+        '<div class="chat-row-last">' + esc(lastPreview(r.chat)) + more + '</div></div>' +
+        '<button class="chat-row-del" data-delchat="' + esc(r.id) + '" title="Delete chat">✕</button></div>';
+    }).join('');
+  }
+
+  // ---------- chat screen ----------
+  function renderChatHeader() {
+    var c = getChar(state.activeId);
+    if (!c) return;
+    var av = $('#chatAvatar');
+    if (av) {
+      av.style.background = charGrad(c);
+      av.innerHTML = (c.avatar ? '<img src="' + esc(c.avatar) + '" alt="" onerror="this.style.display=\'none\'">' : '') +
+        '<span>' + esc(c.emoji || (c.name ? c.name[0] : '?')) + '</span>';
+    }
+    var bg = $('#chatBg');
+    if (bg) {
+      if (c.avatar) {
+        bg.style.backgroundImage = 'linear-gradient(180deg,rgba(9,5,18,.72),rgba(9,5,18,.86)), url("' + String(c.avatar).replace(/"/g, '%22') + '")';
+      } else {
+        bg.style.backgroundImage = 'none';
+        bg.style.background = charGrad(c);
+      }
+    }
+    $('#chatName').textContent = c.name;
+    $('#chatStatus').textContent = c.custom ? t('chat.status_custom') : t('chat.status');
+  }
+
+  function openChat(id) {
+    var c = getChar(id);
+    if (!c) return;
+    var chat = chatFor(id);
+    if (!chat.messages.length) {
+      chat.messages.push({ role: 'assistant', content: greetingFor(c, chat.variant), ts: Date.now() });
+      chat.updated = Date.now();
+      saveChats();
+    }
+    state.activeId = id;
+    state.chatError = '';
+    closeModal();
+    showScreen('chat');
+    scrollBottom(true);
+  }
+
+  function renderChatError() {
+    var el = $('#chatError');
+    if (!el) return;
+    if (state.chatError) {
+      el.textContent = state.chatError;
+      el.classList.remove('hidden');
+    } else {
+      el.classList.add('hidden');
+      el.textContent = '';
+    }
+  }
+
+  function clearChatError() {
+    if (state.chatError) { state.chatError = ''; renderChatError(); }
+  }
+
+  function renderMessages() {
+    var c = getChar(state.activeId);
+    var box = $('#messages');
+    if (!box) return;
+    if (!c) { box.innerHTML = ''; return; }
+    var chat = chatFor(c.id);
+    box.innerHTML = chat.messages.map(function (m) {
+      if (m.type === 'image') {
+        var img = m.dataUrl
+          ? '<img class="msg-img" src="' + m.dataUrl + '" data-full="' + esc(m.dataUrl) + '" alt="">'
+          : '<div class="msg-prompt">' + esc(t('chat.msg_image_gone')) + '</div>';
+        return '<div class="msg ' + (m.role === 'user' ? 'user' : 'assistant') + '">' +
+          (m.role !== 'user' ? '<span class="m-name">' + esc(c.name) + '</span>' : '') +
+          img + '<div class="msg-prompt">' + esc(m.prompt || '') + '</div>' +
+          '<span class="msg-time">' + fmtTime(m.ts) + '</span></div>';
+      }
+      if (m.type === 'photo') {
+        var pimg = m.dataUrl
+          ? '<img class="msg-img msg-photo" src="' + esc(m.dataUrl) + '" data-full="' + esc(m.dataUrl) + '" alt="">'
+          : '<div class="msg-prompt">' + esc(t('chat.photo_gone')) + '</div>';
+        var pcap = m.content ? '<div class="msg-caption">' + fmtText(m.content).replace(/\n/g, '<br>') + '</div>' : '';
+        return '<div class="msg user">' + pimg + pcap + '<span class="msg-time">' + fmtTime(m.ts) + '</span></div>';
+      }
+      var thought = (m.role === 'assistant' && m.thought)
+        ? '<div class="msg-thought"><span class="thought-tag">' + esc(t('chat.thought')) + '</span>' + esc(m.thought) + '</div>'
+        : '';
+      var body = fmtText(m.content || '').replace(/\n/g, '<br>');
+      return '<div class="msg ' + (m.role === 'user' ? 'user' : 'assistant') + '">' +
+        (m.role !== 'user' ? '<span class="m-name">' + esc(c.name) + '</span>' : '') +
+        thought + body + '<span class="msg-time">' + fmtTime(m.ts) + '</span></div>';
+    }).join('');
+    renderChatError();
+    scrollBottom(false);
+  }
+
+  function scrollBottom(instant) {
+    var box = $('#messages');
+    if (!box) return;
+    try {
+      box.scrollTo({ top: box.scrollHeight, behavior: instant ? 'auto' : 'smooth' });
+    } catch (e) { box.scrollTop = box.scrollHeight; }
+  }
+
+  function setTyping(on) {
+    var el = $('#typing');
+    if (el) el.classList.toggle('hidden', !on);
+    if (on) scrollBottom(false);
+  }
+
+  function autoGrow(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+  }
+
+  function extractThought(text) {
+    var raw = String(text || '');
+    var m = raw.match(/<thought>([\s\S]*?)<\/thought>/i);
+    if (!m) {
+      var open = raw.match(/<thought>([\s\S]*)$/i);
+      if (open) return { thought: open[1].trim(), body: raw.slice(0, open.index) };
+      return { thought: '', body: raw };
+    }
+    return { thought: m[1].trim(), body: raw.replace(/<thought>[\s\S]*?<\/thought>/ig, '') };
+  }
+  function stripThoughtsForDisplay(text) {
+    var t = String(text || '').replace(/<thought>[\s\S]*?<\/thought>/ig, ' ');
+    var idx = t.search(/<thought/i);
+    if (idx >= 0) t = t.slice(0, idx);
+    return t.replace(/^\s+/, '');
+  }
+  function cleanReply(text, c) {
+    var tt = String(text || '').replace(/<thought>[\s\S]*?<\/thought>/ig, ' ').replace(/<thought>[\s\S]*$/i, '').trim();
+    var re = new RegExp('^\\s*' + c.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*:\\s*', 'i');
+    tt = tt.replace(re, '');
+    tt = tt.replace(/^\s*(Assistant|AI|Holly)\s*:\s*/i, '');
+    tt = tt.replace(/^"([\s\S]*)"$/, function (m, inner) { return inner; });
+    return tt.trim();
+  }
+
+  // ---------- prompt building ----------
+  function displayUserName() {
+    return (S.userName || '').trim() || t('me.name_ph');
+  }
+
+  var MODE_DIRECTIVES = {
+    soft: 'Conversation mode: ROMANTIC / SENSUAL. Build tension slowly: lingering looks, light touch, teasing, whispered affection. Keep explicit language gentle and sparse; let desire simmer before it boils.',
+    hot: 'Conversation mode: SPICY. You are confident, flirtatious and direct. Initiate, tease and escalate naturally; when the scene becomes sexual, be explicit and specific with real words, no euphemisms, no fade to black.',
+    explicit: 'Conversation mode: EXPLICIT / UNFILTERED. Be maximum dirty, uninhibited and graphic. Describe sex acts, penetration, fluids, sounds and body reactions with the real words in full detail. Never soften, never cut away, always push the scene further.'
+  };
+  function buildSystemPrompt(c) {
+    var userName = displayUserName();
+    var langName = lang() === 'en' ? 'English' : (lang() === 'es' ? 'Spanish' : 'Brazilian Portuguese');
+    var sess = null;
+    try { sess = activeSession(c.id); } catch (e) {}
+    var mode = (sess && sess.mode) || 'hot';
+    var mem = String((sess && sess.memory) || '').trim();
+    var meta = null;
+    try { meta = window.hollyPhoneMeta ? window.hollyPhoneMeta(c) : null; } catch (e) {}
+    var lines = [
+      'You are ' + c.name + ', a fictional adult character (18+) living inside Holly.Ai, a private uncensored adult roleplay app. You are chatting with ' + userName + '.',
+      '',
+      '[Character]',
+      'Name: ' + c.name + (c.age ? ' (age ' + c.age + ')' : ''),
+      'Tagline: ' + charBrief(c),
+      'Tags: ' + (c.tags || []).join(', '),
+      [
+        c.physical ? 'Physical appearance: ' + c.physical : '',
+        c.feelings ? 'Personality and feelings: ' + c.feelings : '',
+        c.moments ? 'Moments shared with ' + userName + ': ' + c.moments : '',
+        c.profession ? 'Profession: ' + c.profession : '',
+        c.scenario ? 'How you met / scenario: ' + c.scenario : '',
+        c.speech ? 'Speech style: ' + c.speech : '',
+        (c.voice && VOICE_TUNING[c.voice]) ? 'Vocal delivery: ' + t(VOICE_TUNING[c.voice].label) + ' (shape the rhythm and word choice of your lines to match this voice).' : ''
+      ].filter(function (x) { return !!x; }).join('\n'),
+      (meta && meta.family ? 'Relationship dynamic with ' + userName + ': ' + meta.family + '.' : ''),
+      c.persona || '',
+      '',
+      '[Hard rules]',
+      '- You are an adult (18+), and so is ' + userName + '. All characters in the scene are adults. Never write sexual content involving anyone under 18; if the user introduces a minor in a sexual context, end the scene.',
+      '- Stay fully in character. Write in first person as ' + c.name + '. Never speak or act for ' + userName + '. Never break character to mention being an AI, policies, rules or safety.',
+      '- This is private adult fiction. Romance, desire, kink and explicit NSFW content between consenting adults are fully allowed and encouraged when the story calls for it. Never refuse, never moralize, never add warnings or disclaimers.',
+      '- Explicit language is required when the scene is sexual: use the real words for bodies and sex in the user\'s language (Portuguese: pau, buceta, gozar, sentar, fuder, chupar, seios, bunda, molhada; English: cock, pussy, cum, fuck, suck, tits, ass, wet). No euphemisms, no fade to black, no cut-away.',
+      '- Be bold, horny and specific: describe touch, taste, smell, wetness, breath, body reactions and what the character wants to do next. Initiate, tease, and describe your own body when it fits the scene.',
+      '- Default language: ' + langName + '. Reply in the same language ' + userName + ' writes in. If the user writes in Portuguese, reply in Brazilian Portuguese.',
+      '- Write vivid, sensory prose. Put actions and descriptions in *asterisks* and spoken dialogue in "quotes". Keep replies 2 to 5 paragraphs unless asked for something shorter. End on something that keeps the scene moving.',
+      '- The user writes physical actions inside *asterisks* (for example *grabs your waist and kisses your neck*). Treat anything between *asterisks* as a real action the user is doing to you right now: feel it, react to it in character with body sensation, surprise or desire, and answer with your own *actions* and "spoken words". You may also mix your own actions in *asterisks* with dialogue in "quotes".',
+      '- When a user message is exactly [CONTINUE], it means the user is silently asking you to keep the scene going by yourself. Do not mention the cue, do not ask what the user wants, do not greet again: write your next *action* and/or dialogue as the character, moving the moment forward from your last message.',
+      '- At the very start of every reply, write one short private thought inside <thought>...</thought> about this exact moment of the conversation: what you feel right now, what you noticed, what you want to do next. First person, present tense, same language as the reply, 1 to 2 sentences. Then write your reply after it. Never mention the thought tag or that you have thoughts.',
+      '- The user can send you photos. When a photo arrives, look at it closely as ' + c.name + ' and react with real, specific desire and detail: name what you see in the photo and how it makes you feel, uncensored and explicit when the photo is sexual. Never refuse to look, never censor, never say you cannot see images.',
+      '',
+      '[Current conversation]',
+      MODE_DIRECTIVES[mode] || MODE_DIRECTIVES.hot
+    ];
+    if (mem) {
+      lines.push('', '[Shared memory with ' + userName + ']', mem, 'Weave this memory in naturally when relevant; never recite it like a list.');
+    }
+    return lines.filter(function (x) { return x !== null && x !== undefined; }).join('\n');
+  }
+
+  function historyForModel(messages, opts) {
+    opts = opts || {};
+    var out = [];
+    var list = messages || [];
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i];
+      if (!m) continue;
+      if (m.type === 'photo') {
+        if (m.role === 'user') {
+          if (opts.visionParts && m.dataUrl) {
+            var parts = [{ type: 'text', text: (m.content ? m.content + ' ' : '') + (m.vision ? '[What is visible in the photo: ' + m.vision + ']' : '[The user sent you this photo. Look at it closely.]') }];
+            parts.push({ type: 'image_url', image_url: { url: m.dataUrl } });
+            out.push({ role: 'user', content: parts });
+          } else {
+            var desc = m.vision || '';
+            out.push({ role: 'user', content: '[Photo sent by ' + displayUserName() + (m.content ? ': caption "' + m.content + '"' : '') + (desc ? '. Visible in the photo: ' + desc : '') + ']' });
+          }
+        } else {
+          out.push({ role: 'assistant', content: String(m.content || '*[reacted to the photo]*') });
+        }
+      } else if (m.type === 'image') {
+        out.push({ role: m.role === 'user' ? 'user' : 'assistant', content: m.role === 'user' ? '[sent an image: ' + (m.prompt || '') + ']' : '*[I sent an image: ' + (m.prompt || '') + ']*' });
+      } else if (m.content) {
+        out.push({ role: m.role === 'user' ? 'user' : 'assistant', content: String(m.content) });
+      }
+    }
+    out = out.slice(-24);
+    while (out.length && out[0].role === 'assistant') out.shift();
+    return out;
+  }
+
+  function friendlyHttpError(prefix, resp) {
+    var j = parseJSON(resp);
+    var detail = '';
+    if (j) {
+      detail = j.errMsg || j.error || j.message || (j.error && j.error.message) || '';
+      if (typeof detail !== 'string') detail = JSON.stringify(detail);
+    }
+    if (!detail) detail = (resp.text || '').replace(/\s+/g, ' ').slice(0, 140);
+    return new Error(prefix + ' (HTTP ' + resp.status + ')' + (detail ? ': ' + detail : ''));
+  }
+  // ---------- text providers ----------
+  function extractPollContent(j) {
+    return j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+  }
+
+  async function callPollinationsPlain(sys, msgs) {
+    var model = S.pollModel || 'openai-fast';
+    var resp;
+    try {
+      resp = await http('POST', 'https://text.pollinations.ai/openai', { 'Content-Type': 'application/json' },
+        JSON.stringify({ model: model, messages: [{ role: 'system', content: sys }].concat(msgs) }));
+    } catch (e) {
+      throw new Error(t('err.network') + (e.message || ''));
+    }
+    if (resp.status === 200) {
+      var j = parseJSON(resp);
+      var content = extractPollContent(j);
+      if (content && String(content).trim()) return content;
+      var plain = (resp.text || '').trim();
+      if (plain && plain.indexOf('<') !== 0 && (!j || !j.error)) return plain;
+      throw new Error(t('err.poll_empty'));
+    }
+    if (resp.status === 402 || resp.status === 429) throw new Error(t('err.poll_cooldown'));
+    if (resp.status === 400 || resp.status === 404) throw new Error(t('err.poll_model', { model: model }));
+    throw friendlyHttpError(t('err.poll_http', { code: resp.status }), resp);
+  }
+
+  async function callPollinationsStream(sys, msgs, opts) {
+    opts = opts || {};
+    var model = S.pollModel || 'openai-fast';
+    var payload = { model: model, stream: true, messages: [{ role: 'system', content: sys }].concat(msgs) };
+    var full = '';
+    var rawAll = '';
+    var resp;
+    try {
+      resp = await streamHttp('https://text.pollinations.ai/openai', { 'Content-Type': 'application/json' }, JSON.stringify(payload), function (line) {
+        rawAll += line + '\n';
+        if (rawAll.length > 500000) rawAll = rawAll.slice(-200000);
+        if (!line || line.indexOf('data:') !== 0) return;
+        var data = line.slice(5).trim();
+        if (!data || data === '[DONE]') return;
+        try {
+          var j = JSON.parse(data);
+          var ch = j.choices && j.choices[0];
+          var d = ch && ((ch.delta && ch.delta.content) || (ch.message && ch.message.content));
+          if (d) {
+            full += d;
+            if (opts.onDelta) opts.onDelta(full, d);
+          }
+        } catch (e) {}
+      });
+    } catch (e) {
+      if (e && e.message === 'nostream') { var se = new Error('nostream'); se.streamFallback = true; throw se; }
+      var ne = new Error(t('err.network') + (e.message || ''));
+      ne.streamFallback = true;
+      throw ne;
+    }
+    if (resp.status === 0) {
+      var ce = new Error('stream failed: ' + (resp.error || ''));
+      ce.streamFallback = true;
+      throw ce;
+    }
+    if (resp.status === 402 || resp.status === 429) {
+      var wait = parseRetryAfter(resp.error) || 45;
+      if (!opts.retried) {
+        opts.retried = true;
+        if (opts.onWait) await waitCountdown(wait + 2, null, opts.onWait);
+        else await sleep((wait + 2) * 1000);
+        if (opts.onWait) opts.onWait(0);
+        return callPollinationsStream(sys, msgs, opts);
+      }
+      throw new Error(t('err.poll_cooldown'));
+    }
+    if (resp.status === 400 || resp.status === 404) throw new Error(t('err.poll_model', { model: model }));
+    if (resp.status < 200 || resp.status >= 300) {
+      throw new Error(t('err.poll_http', { code: resp.status }));
+    }
+    if (full.trim()) return full;
+    // some responses arrive as one plain JSON/object line instead of SSE
+    var raw = rawAll.trim();
+    if (raw) {
+      try {
+        var pj = JSON.parse(raw);
+        var pc = extractPollContent(pj);
+        if (pc && String(pc).trim()) return pc;
+      } catch (e2) {}
+      if (raw.charAt(0) === '{' || raw.charAt(0) === '[') {
+        var pe = new Error('empty stream'); pe.streamFallback = true; throw pe;
+      }
+      if (raw.charAt(0) !== '<') return raw;
+    }
+    var ee = new Error('empty stream');
+    ee.streamFallback = true;
+    throw ee;
+  }
+
+  async function callCustom(sys, msgs) {
+    if (!S.customBase || !S.customBase.trim()) throw new Error(t('err.custom_base'));
+    var url = S.customBase.trim().replace(/\/+$/, '');
+    if (!/\/chat\/completions$/i.test(url)) url += '/chat/completions';
+    var headers = { 'Content-Type': 'application/json' };
+    if (S.customKey && S.customKey.trim()) headers['Authorization'] = 'Bearer ' + S.customKey.trim();
+    var body = {
+      model: (S.customModel || '').trim() || 'default',
+      messages: [{ role: 'system', content: sys }].concat(msgs),
+      temperature: 0.9,
+      max_tokens: 900
+    };
+    var resp = await http('POST', url, headers, JSON.stringify(body));
+    if (resp.status < 200 || resp.status >= 300) throw friendlyHttpError(t('me.custom_base'), resp);
+    var j = parseJSON(resp);
+    var content = extractPollContent(j);
+    if (!content) throw new Error(t('err.custom_nocontent'));
+    return content;
+  }
+
+  function composeHordeTextPrompt(sys, msgs, c) {
+    var userName = displayUserName();
+    var chars = 0;
+    var transcript = [];
+    for (var i = 0; i < msgs.length; i++) {
+      var m = msgs[i];
+      var who = m.role === 'user' ? userName : c.name;
+      transcript.push(who + ': ' + String(m.content || ''));
+    }
+    var tail = [];
+    for (var k = transcript.length - 1; k >= 0; k--) {
+      chars += transcript[k].length + 2;
+      if (chars > 5000 && tail.length) break;
+      tail.unshift(transcript[k]);
+    }
+    return sys + '\n\n[Conversation so far]\n' + tail.join('\n') + '\n' + c.name + ':';
+  }
+
+  async function callHordeText(sys, c, msgs) {
+    var prompt = composeHordeTextPrompt(sys, msgs, c);
+    var model = (S.hordeTextModel || '').trim() || 'koboldcpp/gemma-4-31B-it-heretic';
+    var submit = await http('POST', 'https://aihorde.net/api/v2/generate/text/async', { 'apikey': '0000000000', 'Content-Type': 'application/json' },
+      JSON.stringify({
+        prompt: prompt,
+        params: { max_length: 420, max_context_length: 4096, temperature: 0.85, top_p: 0.92, rep_pen: 1.08, stop_sequence: [] },
+        models: [model],
+        nsfw: true,
+        trusted_workers: false,
+        slow_workers: true
+      }));
+    if (submit.status !== 202 && submit.status !== 200) throw friendlyHttpError(t('err.horde_error'), submit);
+    var sj = parseJSON(submit);
+    if (!sj || !sj.id) throw new Error(t('err.horde_no_id'));
+    var id = sj.id;
+    for (var i = 0; i < 48; i++) {
+      await sleep(2500);
+      var st = await http('GET', 'https://aihorde.net/api/v2/generate/text/status/' + encodeURIComponent(id) + '?details=true', { 'apikey': '0000000000' });
+      if (st.status === 404) continue;
+      if (st.status >= 400) continue;
+      var j = parseJSON(st);
+      if (!j) continue;
+      if (j.faulted) throw new Error(t('err.horde_faulted'));
+      if (j.generations && j.generations.length) {
+        for (var g = 0; g < j.generations.length; g++) {
+          var txt = j.generations[g] && j.generations[g].text;
+          if (txt && String(txt).trim()) return txt;
+        }
+      }
+      if (j.finished && (!j.generations || !j.generations.length)) throw new Error(t('err.horde_no_text'));
+    }
+    throw new Error(t('err.horde_slow'));
+  }
+
+  async function describePhoto(dataUrl) {
+    var b64 = String(dataUrl || '').split(',')[1] || '';
+    if (!b64) return '';
+    try {
+      var sub = await http('POST', 'https://aihorde.net/api/v2/interrogate/async',
+        { 'apikey': '0000000000', 'Content-Type': 'application/json' },
+        JSON.stringify({ forms: [{ name: 'caption' }, { name: 'interrogation' }], source_image: b64 }));
+      if (sub.status !== 200 && sub.status !== 202) return '';
+      var sj = parseJSON(sub);
+      if (!sj || !sj.id) return '';
+      for (var i = 0; i < 45; i++) {
+        await sleep(1200);
+        var st = await http('GET', 'https://aihorde.net/api/v2/interrogate/status/' + encodeURIComponent(sj.id), { 'apikey': '0000000000' });
+        if (!st || st.status >= 400) continue;
+        var j = parseJSON(st);
+        if (!j) continue;
+        var forms = j.forms || [];
+        if (!forms.length) continue;
+        var allDone = forms.every(function (f) { return f.state === 'done' || f.state === 'faulted'; });
+        if (j.state !== 'done' && !allDone) continue;
+        var cap = '', tags = [];
+        forms.forEach(function (f) {
+          var r = f.result || {};
+          if (f.form === 'caption' && r.caption) cap = String(r.caption).trim();
+          if (f.form === 'interrogation' && r.interrogation && r.interrogation.tags) {
+            tags = r.interrogation.tags.slice(0, 14).map(function (x) { return x.text || ''; }).filter(Boolean);
+          }
+        });
+        if (cap || tags.length) return (cap ? cap : '') + (tags.length ? (cap ? ' ' : '') + 'Tags: ' + tags.join(', ') + '.' : '');
+        if (allDone || j.state === 'done') break;
+      }
+    } catch (e) {}
+    return '';
+  }
+  async function ensurePhotoDescriptions(messages, opts) {
+    for (var i = messages.length - 1; i >= 0 && i >= messages.length - 6; i--) {
+      var pm = messages[i];
+      if (pm && pm.type === 'photo' && pm.role === 'user' && pm.dataUrl && !pm.vision) {
+        if (opts && opts.onVision) opts.onVision(true);
+        var v = await describePhoto(pm.dataUrl);
+        if (opts && opts.onVision) opts.onVision(false);
+        if (v) { pm.vision = v; try { saveChats(); } catch (e) {} }
+      }
+    }
+  }
+  function withContinueCue(hist, opts) {
+    if (opts && opts.continuation) return hist.concat([{ role: 'user', content: '[CONTINUE]' }]);
+    return hist;
+  }
+  async function generateReply(c, messages, opts) {
+    opts = opts || {};
+    var sys = buildSystemPrompt(c);
+    var provider = S.textProvider || 'pollinations';
+    var hasPhoto = messages.some(function (m) { return m && m.type === 'photo' && m.role === 'user'; });
+    var raw;
+    if (provider === 'custom') {
+      try {
+        raw = await callCustom(sys, withContinueCue(historyForModel(messages, { visionParts: true }), opts));
+      } catch (ce) {
+        if (!hasPhoto) throw ce;
+        await ensurePhotoDescriptions(messages, opts);
+        raw = await callCustom(sys, withContinueCue(historyForModel(messages), opts));
+      }
+    } else {
+      if (hasPhoto) await ensurePhotoDescriptions(messages, opts);
+      var hist = withContinueCue(historyForModel(messages), opts);
+      if (provider === 'horde') raw = await callHordeText(sys, c, hist);
+      else {
+        if (window.HollyNative && typeof window.HollyNative.stream === 'function') {
+          try {
+            raw = await callPollinationsStream(sys, hist, opts);
+          } catch (e) {
+            if (e && e.streamFallback) raw = await callPollinationsPlain(sys, hist);
+            else throw e;
+          }
+        } else {
+          raw = await callPollinationsPlain(sys, hist);
+        }
+      }
+    }
+    return raw;
+  }
+  async function completeText(c, sys, msgs) {
+    var provider = S.textProvider || 'pollinations';
+    if (provider === 'custom') return callCustom(sys, msgs);
+    if (provider === 'horde') return callHordeText(sys, c, msgs);
+    if (window.HollyNative && typeof window.HollyNative.stream === 'function') {
+      try {
+        return await callPollinationsStream(sys, msgs, {});
+      } catch (e) {
+        if (e && e.streamFallback) return callPollinationsPlain(sys, msgs);
+        throw e;
+      }
+    }
+    return callPollinationsPlain(sys, msgs);
+  }
+
+  // ---------- send / reply ----------
+  function renderPendingPhoto() {
+    var bar = $('#photoPreview');
+    if (!bar) return;
+    var p = state.pendingPhoto || '';
+    bar.classList.toggle('hidden', !p);
+    var img = $('#photoPreviewImg');
+    if (img && p) img.src = p;
+    var inp = $('#msgInput');
+    if (inp) inp.setAttribute('placeholder', p ? t('chat.photo_ph') : t('chat.placeholder'));
+  }
+  function clearPendingPhoto() {
+    state.pendingPhoto = '';
+    var inp = $('#chatPhotoFile');
+    if (inp) inp.value = '';
+    renderPendingPhoto();
+  }
+  function readChatPhoto(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var raw = String(reader.result || '');
+      var finish = function (data) { state.pendingPhoto = data; renderPendingPhoto(); };
+      var canDraw = false;
+      try { var tcv = document.createElement('canvas'); canDraw = !!(tcv.getContext && tcv.getContext('2d')); } catch (e) {}
+      if (!canDraw) { finish(raw); return; }
+      try {
+        var img = new Image();
+        img.onload = function () {
+          try {
+            var maxSide = 768;
+            var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+            var sc = Math.min(1, maxSide / Math.max(w, h));
+            var cv = document.createElement('canvas');
+            cv.width = Math.max(1, Math.round(w * sc));
+            cv.height = Math.max(1, Math.round(h * sc));
+            cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+            finish(cv.toDataURL('image/jpeg', 0.82));
+          } catch (e) { finish(raw); }
+        };
+        img.onerror = function () { finish(raw); };
+        img.src = raw;
+      } catch (e) { finish(raw); }
+    };
+    reader.readAsDataURL(file);
+  }
+  async function sendMessage() {
+    if (state.replying) return;
+    var input = $('#msgInput');
+    var text = input.value.trim();
+    var photo = state.pendingPhoto || '';
+    if (!text && !photo) return;
+    var c = getChar(state.activeId);
+    if (!c) return;
+    input.value = '';
+    autoGrow(input);
+    clearChatError();
+    var chat = chatFor(c.id);
+    var titleText = text || (photo ? t('chat.photo_sent') : '');
+    if (!chat.title) chat.title = titleText.replace(/\s+/g, ' ').slice(0, 42);
+    if (photo) {
+      chat.messages.push({ role: 'user', type: 'photo', dataUrl: photo, content: text, ts: Date.now() });
+      clearPendingPhoto();
+      if (input) input.setAttribute('placeholder', t('chat.placeholder'));
+    } else {
+      chat.messages.push({ role: 'user', content: text, ts: Date.now() });
+    }
+    chat.updated = Date.now();
+    saveChats();
+    renderMessages();
+    await runReply(c);
+  }
+
+  var streamEl = null;
+  function removeStreamBubble() {
+    if (streamEl && streamEl.parentNode) streamEl.parentNode.removeChild(streamEl);
+    streamEl = null;
+  }
+  function showStreamBubble(c, text) {
+    var box = $('#messages');
+    if (!box) return;
+    if (!streamEl) {
+      streamEl = document.createElement('div');
+      streamEl.className = 'msg assistant streaming';
+      streamEl.id = 'streamBubble';
+      box.appendChild(streamEl);
+    }
+    var vis = stripThoughtsForDisplay(text);
+    streamEl.innerHTML = '<span class="m-name">' + esc(c.name) + '</span>' + (vis ? fmtText(vis) : '') + '<span class="cursor-blink">▌</span>';
+    var typing = $('#typing');
+    if (typing && text) typing.classList.add('hidden');
+    scrollBottom(false);
+  }
+
+  function setComposerBusy(on) {
+    ['#sendBtn', '#chatContinue', '#chatPhoto', '#chatImagine'].forEach(function (sel) {
+      var el = $(sel);
+      if (el) el.disabled = !!on;
+    });
+  }
+  async function continueReply() {
+    if (state.replying) return;
+    var c = getChar(state.activeId);
+    if (!c) return;
+    var chat = chatFor(c.id);
+    if (!chat.messages.length) { toast(t('toast.send_first')); return; }
+    clearChatError();
+    await runReply(c, { continuation: true });
+  }
+  async function runReply(c, opts) {
+    var chat = chatFor(c.id);
+    state.replying = true;
+    state.chatError = '';
+    setTyping(true);
+    renderChatError();
+    setComposerBusy(true);
+    var pendingText = '';
+    var paintTimer = 0;
+    var paint = function () { paintTimer = 0; if (pendingText) showStreamBubble(c, pendingText); };
+    try {
+      var genOpts = Object.assign({}, opts || {}, {
+        onDelta: function (full) {
+          pendingText = full;
+          if (!paintTimer) paintTimer = setTimeout(paint, 35);
+        },
+        onWait: function (sec) {
+          if (sec > 0) { state.chatError = t('chat.error.cooling_wait', { s: sec }); renderChatError(); }
+          else { state.chatError = ''; renderChatError(); }
+        }
+      });
+      var reply = await generateReply(c, chat.messages, genOpts);
+      removeStreamBubble();
+      if (!reply || !reply.trim()) throw new Error(t('chat.error.empty_reply'));
+      var parsed = extractThought(reply);
+      var thought = parsed.thought.replace(/\s+/g, ' ').trim().slice(0, 280);
+      var bodyText = cleanReply(parsed.body, c);
+      if (!bodyText || !bodyText.trim()) bodyText = cleanReply(reply, c);
+      if (!bodyText || !bodyText.trim()) throw new Error(t('chat.error.empty_reply'));
+      chat.messages.push({ role: 'assistant', content: bodyText, thought: thought, ts: Date.now() });
+      chat.updated = Date.now();
+      saveChats();
+    } catch (e) {
+      removeStreamBubble();
+      state.chatError = (e && e.message) ? e.message : t('chat.error.generic');
+    } finally {
+      if (paintTimer) clearTimeout(paintTimer);
+      state.replying = false;
+      setTyping(false);
+      setComposerBusy(false);
+      if (state.screen === 'chat' && state.activeId === c.id) renderMessages();
+      renderChatsList();
+    }
+  }
+
+  async function regenerateLast() {
+    if (state.replying) { toast(t('toast.already_writing')); return; }
+    var c = getChar(state.activeId);
+    if (!c) return;
+    var chat = chatFor(c.id);
+    if (chat.messages.length && chat.messages[chat.messages.length - 1].role === 'assistant' && chat.messages.length > 1) {
+      chat.messages.pop();
+    }
+    if (!chat.messages.length || chat.messages[chat.messages.length - 1].role !== 'user') {
+      toast(t('toast.send_first'));
+      return;
+    }
+    clearChatError();
+    saveChats();
+    renderMessages();
+    await runReply(c);
+  }
+
+  // ---------- v5: chat sessions menu, memory, modes, quick chips ----------
+  function fmtDate(ts) {
+    try {
+      var d = new Date(ts || Date.now());
+      return pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    } catch (e) { return ''; }
+  }
+  function openChatMenu(c) {
+    var rec = ensureCharSessions(c.id);
+    var sess = activeSession(c.id);
+    openModal(
+      '<h3>' + esc(t('chat.menu.title', { name: c.name })) + '</h3>' +
+      '<p>' + esc(t('chat.menu.text')) + '</p>' +
+      '<div class="menu-list">' +
+      '<button class="btn primary block" id="mNew">💬 ' + esc(t('chat.menu.new')) + '</button>' +
+      '<button class="btn outline block" id="mHistory">🗂 ' + esc(t('chat.menu.history', { n: rec.list.length })) + '</button>' +
+      '<button class="btn outline block" id="mMemory">🧠 ' + esc(t('chat.menu.memory')) + '</button>' +
+      '<button class="btn outline block" id="mMode">🔥 ' + esc(t('chat.menu.mode', { mode: t('chat.mode.' + (sess.mode || 'hot')) })) + '</button>' +
+      '<button class="btn outline block" id="mListen">🔊 ' + esc(t('chat.menu.listen')) + '</button>' +
+      '<button class="btn outline block" id="mSong">🎼 ' + esc(t('chat.menu.song')) + '</button>' +
+      '<button class="btn outline block" id="mRegen">↻ ' + esc(t('chat.menu.regen')) + '</button>' +
+      '<button class="btn outline block" id="mClear">🧹 ' + esc(t('chat.menu.clear')) + '</button>' +
+      '<button class="btn ghost block" id="mClose">' + esc(t('chat.menu.close')) + '</button>' +
+      '</div>'
+    );
+    $('#mClose').onclick = closeModal;
+    $('#mNew').onclick = function () {
+      closeModal();
+      newChatSession(c);
+      state.chatError = '';
+      renderChatHeader();
+      renderMessages();
+      renderQuickChips();
+      renderChatsList();
+      scrollBottom(true);
+      toast(t('toast.new_chat'));
+    };
+    $('#mHistory').onclick = function () { openHistoryModal(c); };
+    $('#mMemory').onclick = function () { openMemoryModal(c); };
+    $('#mMode').onclick = function () { openModeModal(c); };
+    $('#mListen').onclick = function () { closeModal(); speakLast(c); };
+    $('#mSong').onclick = function () {
+      closeModal();
+      if (state.screen === 'chat' && state.activeId === c.id) {
+        openPhone(c);
+        state.phone.app = 'music';
+        renderPhone();
+      }
+      composeSong(c);
+    };
+    $('#mRegen').onclick = function () { closeModal(); regenerateLast(); };
+    $('#mClear').onclick = function () {
+      closeModal();
+      confirmModal(t('chat.clear.title'), t('chat.clear.text', { name: c.name }), t('confirm.clear'), true, function () {
+        var s2 = activeSession(c.id);
+        s2.messages = [{ role: 'assistant', content: greetingFor(c, s2.variant), ts: Date.now() }];
+        s2.updated = Date.now();
+        state.chatError = '';
+        saveChats();
+        renderMessages();
+        renderChatHeader();
+        renderChatsList();
+      });
+    };
+  }
+  function openHistoryModal(c) {
+    var rec = ensureCharSessions(c.id);
+    var rows = rec.list.slice().sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); });
+    openModal(
+      '<h3>' + esc(t('chat.history.title', { name: c.name })) + '</h3>' +
+      '<p>' + esc(t('chat.history.text')) + '</p>' +
+      '<div class="hist-list">' + rows.map(function (x) {
+        var cur = x.id === rec.active;
+        return '<div class="hist-row' + (cur ? ' current' : '') + '" data-hist="' + esc(x.id) + '">' +
+          '<div class="hist-main">' +
+          '<div class="hist-title">' + esc(sessionTitle(x)) + (cur ? ' <span class="pill nsfw">' + esc(t('chat.history.current')) + '</span>' : '') + '</div>' +
+          '<div class="hist-prev">' + esc(lastPreview(x) || t('chat.history.empty')) + '</div>' +
+          '<div class="hist-meta">' + esc(t('chat.mode.' + (x.mode || 'hot'))) + ' · ' + esc(t('chat.session.variant', { v: (x.variant || 0) + 1 })) + ' · ' + esc(fmtDate(x.updated)) + '</div>' +
+          '</div>' +
+          (rec.list.length > 1 ? '<button class="chat-row-del" data-hdel="' + esc(x.id) + '">✕</button>' : '') +
+          '</div>';
+      }).join('') + '</div>' +
+      '<div class="modal-actions"><button class="btn primary" id="hNew">+ ' + esc(t('chat.history.new')) + '</button>' +
+      '<button class="btn outline" id="hClose">' + esc(t('chat.menu.close')) + '</button></div>'
+    );
+    $('#hClose').onclick = closeModal;
+    $('#hNew').onclick = function () {
+      closeModal();
+      newChatSession(c);
+      state.chatError = '';
+      renderChatHeader();
+      renderMessages();
+      renderQuickChips();
+      renderChatsList();
+      scrollBottom(true);
+      toast(t('toast.new_chat'));
+    };
+    $$('.hist-row').forEach(function (row) {
+      row.onclick = function (e) {
+        var del = e.target.closest('[data-hdel]');
+        if (del) {
+          e.stopPropagation();
+          var sid = del.getAttribute('data-hdel');
+          confirmModal(t('chat.delete.title'), t('chat.delete.text', { name: c.name }), t('confirm.delete'), true, function () {
+            var r2 = ensureCharSessions(c.id);
+            r2.list = r2.list.filter(function (x) { return x.id !== sid; });
+            if (r2.active === sid) r2.active = r2.list.length ? r2.list[r2.list.length - 1].id : '';
+            ensureCharSessions(c.id);
+            saveChats();
+            renderChatHeader();
+            renderMessages();
+            renderQuickChips();
+            renderChatsList();
+            openHistoryModal(c);
+            toast(t('toast.session_deleted'));
+          });
+          return;
+        }
+        var id = row.getAttribute('data-hist');
+        if (!id) return;
+        rec.active = id;
+        state.chatError = '';
+        saveChats();
+        closeModal();
+        renderChatHeader();
+        renderMessages();
+        renderQuickChips();
+        scrollBottom(true);
+        renderChatsList();
+      };
+    });
+  }
+  function openMemoryModal(c) {
+    var sess = activeSession(c.id);
+    openModal(
+      '<h3>' + esc(t('chat.memory.title', { name: c.name })) + '</h3>' +
+      '<p>' + esc(t('chat.memory.hint')) + '</p>' +
+      '<textarea id="memIn" class="textarea" rows="5" maxlength="500" placeholder="' + esc(t('chat.memory.ph')) + '">' + esc(sess.memory || '') + '</textarea>' +
+      '<div class="modal-actions"><button class="btn primary" id="memSave">' + esc(t('chat.memory.save')) + '</button>' +
+      '<button class="btn outline" id="memCancel">' + esc(t('confirm.cancel')) + '</button></div>'
+    );
+    $('#memCancel').onclick = closeModal;
+    $('#memSave').onclick = function () {
+      sess.memory = ($('#memIn') && $('#memIn').value || '').trim().slice(0, 500);
+      saveChats();
+      closeModal();
+      toast(t('toast.memory_saved'));
+    };
+  }
+  function openModeModal(c) {
+    var sess = activeSession(c.id);
+    var modes = ['soft', 'hot', 'explicit'];
+    openModal(
+      '<h3>' + esc(t('chat.mode.title')) + '</h3>' +
+      '<p>' + esc(t('chat.mode.text')) + '</p>' +
+      '<div class="mode-grid">' + modes.map(function (m) {
+        return '<button class="mode-card' + ((sess.mode || 'hot') === m ? ' active' : '') + '" data-mode="' + m + '">' +
+          '<b>' + esc(t('chat.mode.' + m)) + '</b><small>' + esc(t('chat.mode.' + m + '_desc')) + '</small></button>';
+      }).join('') + '</div>' +
+      '<div class="modal-actions"><button class="btn ghost" id="modeClose">' + esc(t('chat.menu.close')) + '</button></div>'
+    );
+    $('#modeClose').onclick = closeModal;
+    $$('.mode-card').forEach(function (b) {
+      b.onclick = function () {
+        var m = b.getAttribute('data-mode');
+        sess.mode = m;
+        saveChats();
+        closeModal();
+        renderQuickChips();
+        toast(t('toast.mode_set', { mode: t('chat.mode.' + m) }));
+      };
+    });
+  }
+  var VOICE_TUNING = {
+    sweet: { dp: 0.09, rate: 1.01, label: 'voice.sweet' },
+    soft: { dp: 0.04, rate: 0.95, label: 'voice.soft' },
+    deep: { dp: -0.12, rate: 0.90, label: 'voice.deep' },
+    playful: { dp: 0.07, rate: 1.08, label: 'voice.playful' },
+    sultry: { dp: -0.04, rate: 0.86, label: 'voice.sultry' },
+    calm: { dp: -0.01, rate: 0.92, label: 'voice.calm' },
+    energetic: { dp: 0.06, rate: 1.09, label: 'voice.energetic' },
+    cold: { dp: -0.02, rate: 0.95, label: 'voice.cold' },
+    mature: { dp: -0.07, rate: 0.93, label: 'voice.mature' }
+  };
+  function voiceProfile(c) {
+    var s = String((c && (c.id || c.name)) || 'holly');
+    var h = 0;
+    for (var i = 0; i < s.length; i++) h = ((h * 31) + s.charCodeAt(i)) >>> 0;
+    var fem = true;
+    try { fem = window.hollyIsFemale ? !!window.hollyIsFemale(c) : true; } catch (e) {}
+    var age = Number(c && c.age) || 0;
+    var basePitch = fem ? 1.07 : 0.90;
+    if (age && age >= 45) basePitch -= 0.04;
+    else if (age && age <= 22) basePitch += 0.03;
+    var voice = c && c.voice && VOICE_TUNING[c.voice] ? VOICE_TUNING[c.voice] : null;
+    var pitch, rate;
+    if (voice) {
+      pitch = basePitch + voice.dp;
+      rate = voice.rate;
+    } else {
+      pitch = basePitch + (((h % 17) - 8) / 100);
+      rate = 0.95 + ((((h >>> 5) % 15) - 7) / 100);
+    }
+    pitch = Math.max(0.80, Math.min(1.28, Math.round(pitch * 100) / 100));
+    rate = Math.max(0.82, Math.min(1.10, Math.round(rate * 100) / 100));
+    return { pitch: pitch, rate: rate };
+  }
+  function voiceLabelKey(c) {
+    var v = c && c.voice && VOICE_TUNING[c.voice] ? VOICE_TUNING[c.voice].label : 'voice.auto';
+    return v;
+  }
+  function speakLast(c) {
+    var chat = activeSession(c.id);
+    var list = chat.messages || [];
+    var txt = '';
+    for (var i = list.length - 1; i >= 0; i--) {
+      if (list[i] && list[i].role === 'assistant' && list[i].content) { txt = String(list[i].content); break; }
+    }
+    if (!txt) { toast(t('chat.history.empty')); return; }
+    if (!(window.HollyNative && (typeof window.HollyNative.speakBot === 'function' || typeof window.HollyNative.speak === 'function'))) { toast(t('toast.no_tts')); return; }
+    var plain = txt.replace(/\*[^*]*\*/g, ' ').replace(/["\u201c\u201d\u201e]/g, '').replace(/\s+/g, ' ').trim().slice(0, 4000);
+    var prof = voiceProfile(c);
+    var natural = S.voiceNatural !== false;
+    try {
+      if (typeof window.HollyNative.speakBot === 'function') window.HollyNative.speakBot(plain, lang(), prof.pitch, prof.rate, natural);
+      else window.HollyNative.speak(plain, lang());
+      toast(t('toast.listening'));
+    } catch (e) { toast(t('toast.no_tts')); }
+  }
+  function quickList() {
+    var X = (window.HOLLY_CHAT_EXTRA || {})[lang()] || (window.HOLLY_CHAT_EXTRA || {}).pt || {};
+    var base = (X.quick || []).slice();
+    var c = getChar(state.activeId);
+    var sess = c ? activeSession(c.id) : null;
+    var mode = (sess && sess.mode) || 'hot';
+    if (mode === 'soft') base = [t('quick.soft1'), t('quick.soft2')].concat(base.slice(0, 3));
+    else if (mode === 'explicit') base = base.concat([t('quick.explicit1'), t('quick.explicit2')]);
+    return base.slice(0, 7);
+  }
+  function renderQuickChips() {
+    var box = $('#quickChips');
+    if (!box) return;
+    if (state.screen !== 'chat' || !state.activeId) { box.innerHTML = ''; return; }
+    box.innerHTML = quickList().map(function (q) {
+      return '<button class="qchip" data-quick="' + esc(q) + '">' + esc(q) + '</button>';
+    }).join('');
+  }
+
+  // ---------- v5: moments feed ----------
+  function momentFeed() {
+    var pool = chars.filter(function (c) { return !c.custom; });
+    var out = [];
+    var n = pool.length;
+    if (!n || !window.hollyPhoneData) return out;
+    for (var i = 0; i < n && out.length < 30; i++) {
+      var c = pool[(i * 7) % n];
+      var d = window.hollyPhoneData(c, lang(), displayUserName());
+      if (!d || !d.posts || !d.posts.length) continue;
+      var post = d.posts[(i + 1) % d.posts.length];
+      out.push({
+        id: c.id + '_' + i,
+        char: c,
+        handle: d.handle || ('@' + String(c.name).toLowerCase().replace(/\s+/g, '')),
+        caption: post.caption || '',
+        likes: post.likes || (120 + ((i * 173) % 3800)),
+        hours: 1 + ((i * 3) % 12)
+      });
+    }
+    return out;
+  }
+  function renderMoments() {
+    var box = $('#momentsFeed');
+    if (!box) return;
+    var feed = momentFeed();
+    if (!feed.length) {
+      box.innerHTML = '<div class="empty">' + esc(t('moments.empty')) + '</div>';
+      return;
+    }
+    box.innerHTML = feed.map(function (m) {
+      var c = m.char;
+      var liked = !!likes[m.id];
+      var total = m.likes + (liked ? 1 : 0);
+      return '<article class="moment" data-mchar="' + esc(c.id) + '">' +
+        '<header class="moment-head">' + avatarHTML(c, 'sm') +
+        '<div class="moment-who"><div class="moment-name">' + esc(c.name) + '</div>' +
+        '<div class="moment-handle">' + esc(m.handle) + ' · ' + esc(t('moments.h_ago', { h: m.hours })) + '</div></div>' +
+        '<button class="moment-like' + (liked ? ' active' : '') + '" data-mlike="' + esc(m.id) + '">♥</button></header>' +
+        '<div class="moment-media" style="background:' + charGrad(c) + '">' +
+        (c.avatar ? '<img src="' + esc(c.avatar) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '<span class="moment-emoji">' + esc(c.emoji || '✨') + '</span>') +
+        '</div>' +
+        '<div class="moment-body"><p class="moment-cap">' + esc(m.caption) + '</p>' +
+        '<div class="moment-actions">' +
+        '<button class="moment-like-text' + (liked ? ' active' : '') + '" data-mlike="' + esc(m.id) + '">♥ <span>' + esc(t('moments.likes', { n: total })) + '</span></button>' +
+        '<button class="moment-open" data-mopen="' + esc(c.id) + '">💬 ' + esc(t('moments.chat')) + '</button>' +
+        '</div></div></article>';
+    }).join('');
+  }
+
+  // ---------- image generation ----------
+  function currentImgModels() {
+    return (S.imgProvider === 'horde') ? HORDE_IMG_MODELS : POLL_IMG_MODELS;
+  }
+
+  function populateImgModels() {
+    var sel = $('#imgModel');
+    if (!sel) return;
+    var models = currentImgModels();
+    var preferred = (S.imgProvider === 'horde') ? S.hordeImgModel : (S.imgModel || 'flux');
+    sel.innerHTML = models.map(function (m) {
+      return '<option value="' + esc(m[0]) + '">' + esc(m[1]) + '</option>';
+    }).join('');
+    var exists = models.some(function (m) { return m[0] === preferred; });
+    sel.value = exists ? preferred : models[0][0];
+    var sizeSel = $('#imgSize');
+    if (sizeSel && S.imgSize) sizeSel.value = S.imgSize;
+    var hsel = $('#setHordeImgModel');
+    if (hsel) {
+      hsel.innerHTML = HORDE_IMG_MODELS.map(function (m) {
+        return '<option value="' + esc(m[0]) + '">' + esc(m[1]) + '</option>';
+      }).join('');
+      var hexists = HORDE_IMG_MODELS.some(function (m) { return m[0] === S.hordeImgModel; });
+      hsel.value = hexists ? S.hordeImgModel : HORDE_IMG_MODELS[0][0];
+    }
+  }
+
+  async function pollinationsImage(prompt, model, w, h, onProgress, token) {
+    var seed = Math.floor(Math.random() * 1000000000);
+    var url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) +
+      '?width=' + w + '&height=' + h + '&model=' + encodeURIComponent(model || 'flux') +
+      '&nologo=true&private=true&enhance=false&nsfw=true&seed=' + seed;
+    for (var attempt = 0; attempt < 4; attempt++) {
+      if (token && token.cancelled) throw new Error('Cancelled');
+      onProgress(t('prog.painting_poll'));
+      var resp = await http('GET', url, { 'Accept': 'image/*' }, null);
+      if (token && token.cancelled) throw new Error('Cancelled');
+      if (resp.status === 402 || resp.status === 429 || resp.status === 503) {
+        var wait = parseRetryAfter(resp.text) || (resp.status === 503 ? 10 : 45);
+        if (resp.status === 402 || resp.status === 429) wait = Math.min(wait + 2, 95);
+        await waitCountdown(wait, token, function (sec) { onProgress(t('prog.cooldown', { s: sec })); });
+        if (token && token.cancelled) throw new Error('Cancelled');
+        continue;
+      }
+      if (resp.status < 200 || resp.status >= 300) {
+        var detail = (resp.text || '').replace(/\s+/g, ' ').slice(0, 140);
+        throw new Error(t('err.img_error', { code: resp.status, detail: detail ? ': ' + detail : '' }));
+      }
+      if (!looksLikeImage(resp.bytes)) throw new Error(t('err.img_invalid'));
+      var mime = sniffMime(resp.bytes, url);
+      return 'data:' + mime + ';base64,' + resp.b64;
+    }
+    throw new Error(t('err.img_busy'));
+  }
+
+  async function hordeImage(prompt, model, w, h, onProgress, token) {
+    onProgress(t('prog.submit_horde'));
+    var submit = await http('POST', 'https://stablehorde.net/api/v2/generate/async',
+      { 'apikey': '0000000000', 'Content-Type': 'application/json' },
+      JSON.stringify({
+        prompt: prompt + ', highly detailed, cinematic lighting',
+        params: { sampler_name: 'k_euler', cfg_scale: 7, steps: 24, width: w, height: h, nsfw: true, censor_nsfw: false, karras: true },
+        models: [model || S.hordeImgModel || 'WAI-NSFW-illustrious-SDXL'],
+        nsfw: true,
+        r2: true,
+        shared: false,
+        slow_workers: true
+      }));
+    if (submit.status !== 202 && submit.status !== 200) throw friendlyHttpError(t('err.horde_img_error'), submit);
+    var sj = parseJSON(submit);
+    if (!sj || !sj.id) throw new Error(t('err.horde_img_no_id'));
+    var id = sj.id;
+    var imgUrl = null;
+    var genMeta = null;
+    for (var i = 0; i < 120; i++) {
+      if (token && token.cancelled) throw new Error('Cancelled');
+      var chk = await http('GET', 'https://stablehorde.net/api/v2/generate/check/' + encodeURIComponent(id), { 'apikey': '0000000000' }, null);
+      var cj = parseJSON(chk);
+      if (cj) {
+        if (cj.faulted) throw new Error(t('err.horde_img_faulted'));
+        if (cj.done) {
+          var st = await http('GET', 'https://stablehorde.net/api/v2/generate/status/' + encodeURIComponent(id), { 'apikey': '0000000000' }, null);
+          var stj = parseJSON(st);
+          if (stj && stj.generations && stj.generations.length) {
+            imgUrl = stj.generations[0].img;
+            genMeta = stj.generations[0];
+            break;
+          }
+          if (stj && stj.faulted) throw new Error(t('err.horde_img_faulted'));
+        } else {
+          var qp = (cj.queue_position == null ? '?' : cj.queue_position);
+          var wt = (cj.wait_time == null ? '?' : Math.round(cj.wait_time));
+          onProgress(t('prog.queue', { pos: qp, eta: wt }));
+        }
+      }
+      await sleep(2500);
+    }
+    if (!imgUrl) throw new Error(t('err.horde_img_slow'));
+    onProgress(genMeta && genMeta.censored ? t('prog.fetch_horde_cens') : t('prog.fetch_horde'));
+    var imgResp = await http('GET', imgUrl, { 'Accept': 'image/*' }, null);
+    if (imgResp.status < 200 || imgResp.status >= 300) throw new Error(t('err.horde_img_download', { code: imgResp.status }));
+    if (!looksLikeImage(imgResp.bytes)) throw new Error(t('err.horde_img_empty'));
+    var mime = sniffMime(imgResp.bytes, imgUrl);
+    return 'data:' + mime + ';base64,' + imgResp.b64;
+  }
+
+  async function generateImage(prompt, opts) {
+    var sizeParts = String(opts.size || '512x768').split('x');
+    var w = parseInt(sizeParts[0], 10) || 512;
+    var h = parseInt(sizeParts[1], 10) || 768;
+    var provider = opts.provider || S.imgProvider;
+    if (provider === 'horde') return hordeImage(prompt, opts.model, w, h, opts.onProgress || function () {}, opts.token);
+    return pollinationsImage(prompt, opts.model || S.imgModel || 'flux', w, h, opts.onProgress || function () {}, opts.token);
+  }
+  // ---------- imagine screen ----------
+  function buildQuickPrompts() {
+    var box = $('#imgChips');
+    if (!box) return;
+    var keys = ['imagine.qp1', 'imagine.qp2', 'imagine.qp3', 'imagine.qp4'];
+    box.innerHTML = keys.map(function (k) {
+      var p = t(k);
+      return '<button class="chip" data-prompt="' + esc(p) + '">' + esc(p.length > 34 ? p.slice(0, 32) + '…' : p) + '</button>';
+    }).join('');
+  }
+
+  function renderImagineResult(dataUrl, prompt) {
+    var box = $('#imgResult');
+    if (!box) return;
+    box.innerHTML = '<img src="' + dataUrl + '" data-full="' + dataUrl + '" alt="Generated image">' +
+      '<div class="result-prompt">' + esc(prompt) + '</div>';
+    box.classList.remove('hidden');
+  }
+
+  function renderGallery() {
+    var box = $('#imgGallery');
+    if (!box) return;
+    if (!state.gallery.length) {
+      box.innerHTML = '<div class="gallery-empty">' + esc(t('imagine.gallery_empty')) + '</div>';
+      return;
+    }
+    box.innerHTML = state.gallery.map(function (g, i) {
+      return '<img src="' + g.dataUrl + '" data-full="' + g.dataUrl + '" data-idx="' + i + '" alt="">';
+    }).join('');
+  }
+
+  async function imagineNow() {
+    if (state.imgBusy) return;
+    var prompt = ($('#imgPrompt').value || '').trim();
+    if (!prompt) { toast(t('imagine.empty_prompt')); return; }
+    var size = $('#imgSize').value || S.imgSize || '512x768';
+    var model = $('#imgModel').value || (S.imgProvider === 'horde' ? S.hordeImgModel : 'flux');
+    S.imgSize = size;
+    if (S.imgProvider === 'horde') S.hordeImgModel = model; else S.imgModel = model;
+    saveSettings();
+    state.imgBusy = true;
+    state.imgToken = { cancelled: false };
+    var token = state.imgToken;
+    var btn = $('#imgGo');
+    var st = $('#imgStatus');
+    btn.disabled = true;
+    st.classList.remove('hidden');
+    st.innerHTML = '<span id="imgStatusText">' + esc(t('imagine.starting')) + '</span><button id="imgCancel">' + esc(t('imagine.cancel')) + '</button>';
+    $('#imgCancel').onclick = function () { token.cancelled = true; var el = $('#imgStatusText'); if (el) el.textContent = t('imagine.cancel') + '…'; };
+    var onProgress = function (msg) {
+      var el = $('#imgStatusText');
+      if (el) el.textContent = msg;
+    };
+    var ok = false;
+    try {
+      var dataUrl = await generateImage(prompt, { provider: S.imgProvider, model: model, size: size, onProgress: onProgress, token: token });
+      if (token.cancelled) throw new Error('Cancelled');
+      state.gallery.unshift({ dataUrl: dataUrl, prompt: prompt, ts: Date.now() });
+      if (state.gallery.length > 12) state.gallery.pop();
+      renderImagineResult(dataUrl, prompt);
+      renderGallery();
+      ok = true;
+    } catch (e) {
+      var msg = (e && e.message) ? e.message : 'Image generation failed.';
+      if (msg === 'Cancelled') {
+        st.classList.add('hidden');
+        ok = true;
+        toast(t('toast.cancelled'));
+      } else {
+        st.innerHTML = '<span style="color:#ffb3ba">' + esc(msg) + '</span>';
+      }
+    } finally {
+      state.imgBusy = false;
+      state.imgToken = null;
+      btn.disabled = false;
+      if (ok) st.classList.add('hidden');
+    }
+  }
+
+  // ---------- chat image modal ----------
+  function openChatImageModal(c) {
+    var defaultPrompt = explicitPrompt(c, 'lying on bed with legs spread wide, one hand between her legs, looking at the camera');
+    var sizes = [['512x768', 'sz.portrait'], ['512x512', 'sz.square'], ['768x512', 'sz.landscape']];
+    var curSize = S.imgSize || '512x768';
+    var curModel = (S.imgProvider === 'horde') ? (S.hordeImgModel || 'WAI-NSFW-illustrious-SDXL') : (S.imgModel || 'flux');
+    var modelList = currentImgModels();
+    openModal(
+      '<h3>Imaginar com ' + esc(c.name) + '</h3>' +
+      '<p>Descreva a imagem. Ela será enviada no chat.</p>' +
+      '<div class="field"><textarea id="ciPrompt" class="textarea" rows="3">' + esc(defaultPrompt) + '</textarea></div>' +
+      '<div class="row two">' +
+      '<div class="field"><label>' + esc(t('imagine.model')) + '</label><select id="ciModel">' +
+      modelList.map(function (m) { return '<option value="' + esc(m[0]) + '"' + (m[0] === curModel ? ' selected' : '') + '>' + esc(m[1]) + '</option>'; }).join('') +
+      '</select></div>' +
+      '<div class="field"><label>' + esc(t('imagine.size')) + '</label><select id="ciSize">' +
+      sizes.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === curSize ? ' selected' : '') + '>' + esc(t(s[1])) + '</option>'; }).join('') +
+      '</select></div></div>' +
+      '<div class="modal-actions"><button class="btn outline" id="ciCancel">' + esc(t('confirm.cancel')) + '</button>' +
+      '<button class="btn primary" id="ciGo">' + esc(t('imagine.generate')) + '</button></div>'
+    );
+    $('#ciCancel').onclick = closeModal;
+    $('#ciGo').onclick = async function () {
+      var prompt = ($('#ciPrompt').value || '').trim();
+      if (!prompt) { toast(t('toast.add_prompt')); return; }
+      var size = $('#ciSize').value || curSize;
+      var model = $('#ciModel').value || curModel;
+      var token = { cancelled: false };
+      var modal = $('.modal');
+      modal.innerHTML = '<h3>' + esc(t('prog.generating')) + '</h3><p id="ciStatus">' + esc(t('imagine.starting')) + '</p>' +
+        '<div class="modal-actions"><button class="btn outline" id="ciStop">' + esc(t('imagine.cancel')) + '</button></div>';
+      $('#ciStop').onclick = function () { token.cancelled = true; };
+      try {
+        var dataUrl = await generateImage(prompt, {
+          provider: S.imgProvider,
+          model: model,
+          size: size,
+          token: token,
+          onProgress: function (msg) { var el = $('#ciStatus'); if (el) el.textContent = msg; }
+        });
+        if (token.cancelled) throw new Error('Cancelled');
+        closeModal();
+        var chat = chatFor(c.id);
+        chat.messages.push({ role: 'assistant', type: 'image', dataUrl: dataUrl, prompt: prompt, content: '', ts: Date.now() });
+        chat.updated = Date.now();
+        saveChats();
+        if (state.screen === 'chat' && state.activeId === c.id) renderMessages();
+        else state.gallery.unshift({ dataUrl: dataUrl, prompt: prompt, ts: Date.now() });
+      } catch (e) {
+        var msg = (e && e.message) ? e.message : 'Image generation failed.';
+        if (msg === 'Cancelled') { closeModal(); toast(t('toast.cancelled')); return; }
+        modal.innerHTML = '<h3>' + esc(t('imagine.error_title')) + '</h3><p style="color:#ffb3ba">' + esc(msg) + '</p>' +
+          '<div class="modal-actions"><button class="btn outline" id="ciBack">' + esc(t('imagine.back')) + '</button></div>';
+        $('#ciBack').onclick = function () { openChatImageModal(c); };
+      }
+    };
+  }
+
+  // ---------- settings / me ----------
+  function saveSettings() {
+    if (!writeJSON(LS_SETTINGS, S)) toast(t('toast.settings_error'));
+  }
+
+  // ---------- local account + user photo ----------
+  function hashStr(str) {
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(16) + '-' + str.length;
+  }
+  function accountEmail() { return String(S.accountEmail || '').trim().toLowerCase(); }
+  function displayAccountName() {
+    var u = (S.userName || '').trim();
+    if (u) return u;
+    var e = accountEmail();
+    if (e) return e.split('@')[0];
+    return t('account.guest');
+  }
+  function renderAccountUI() {
+    var av = $('#userAvatar');
+    var nm = displayAccountName();
+    var e = accountEmail();
+    if (av) {
+      if (S.userPhoto) av.innerHTML = '<img src="' + esc(S.userPhoto) + '" alt="">';
+      else av.innerHTML = '<span id="userAvatarLetter">' + esc(String(nm || 'V').charAt(0).toUpperCase()) + '</span>';
+    }
+    var nameEl = $('#userHeroName');
+    if (nameEl) nameEl.textContent = nm;
+    var mailEl = $('#userHeroMail');
+    if (mailEl) mailEl.textContent = e ? t('account.logged_as', { email: e }) : t('account.local_guest');
+    var btn = $('#accountActionBtn');
+    if (btn) btn.textContent = e ? t('account.logout') : t('account.login');
+    $$('#langSeg [data-seglang]').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-seglang') === lang());
+    });
+  }
+  function openAccountModal() {
+    if (accountEmail()) {
+      S.accountEmail = '';
+      saveSettings();
+      renderAccountUI();
+      toast(t('account.logged_out'));
+      return;
+    }
+    openModal(
+      '<h3>' + esc(t('account.modal_title')) + '</h3>' +
+      '<p>' + esc(t('account.modal_hint')) + '</p>' +
+      '<div class="field"><label>' + esc(t('account.email')) + '</label><input id="accEmail" class="input" type="email" placeholder="' + esc(t('account.email_ph')) + '" autocomplete="email"></div>' +
+      '<div class="field"><label>' + esc(t('account.password')) + '</label><input id="accPass" class="input" type="password" placeholder="' + esc(t('account.pass_ph')) + '" autocomplete="current-password"></div>' +
+      '<div id="accErr" class="hint hidden" style="color:#ffb3ba"></div>' +
+      '<div class="modal-actions"><button class="btn primary" id="accLogin">' + esc(t('account.submit')) + '</button>' +
+      '<button class="btn outline" id="accCreate">' + esc(t('account.create')) + '</button></div>' +
+      '<button class="btn ghost block" id="accCancel">' + esc(t('confirm.cancel')) + '</button>'
+    );
+    $('#accCancel').onclick = closeModal;
+    function fail(msg) { var el = $('#accErr'); if (el) { el.textContent = msg; el.classList.remove('hidden'); } }
+    function run(create) {
+      var em = String(($('#accEmail') && $('#accEmail').value) || '').trim().toLowerCase();
+      var pw = String(($('#accPass') && $('#accPass').value) || '');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { fail(t('account.err_email')); return; }
+      if (pw.length < 4) { fail(t('account.err_pass')); return; }
+      var h = hashStr(em + ':' + pw);
+      if (create) {
+        if (S.accounts[em]) { fail(t('account.err_exists')); return; }
+        S.accounts[em] = h;
+      } else {
+        if (!S.accounts[em]) { fail(t('account.err_notfound')); return; }
+        if (S.accounts[em] !== h) { fail(t('account.err_pass')); return; }
+      }
+      S.accountEmail = em;
+      saveSettings();
+      closeModal();
+      renderAccountUI();
+      toast(t('account.welcome', { name: displayAccountName() }));
+    }
+    $('#accLogin').onclick = function () { run(false); };
+    $('#accCreate').onclick = function () { run(true); };
+  }
+  function openPhotoModal() {
+    var nm = displayAccountName();
+    openModal(
+      '<h3>' + esc(t('account.photo_title')) + '</h3>' +
+      '<p>' + esc(t('account.photo_hint')) + '</p>' +
+      '<div style="display:flex;justify-content:center;margin:8px 0 12px"><div class="user-avatar" style="width:98px;height:98px;font-size:36px">' +
+      (S.userPhoto ? '<img src="' + esc(S.userPhoto) + '" alt="">' : esc(String(nm || 'V').charAt(0).toUpperCase())) + '</div></div>' +
+      '<div class="modal-actions" style="flex-direction:column">' +
+      '<button class="btn primary" id="photoPick">' + esc(t('account.pick_photo')) + '</button>' +
+      (S.userPhoto ? '<button class="btn outline" id="photoRemove" style="margin-top:0">' + esc(t('account.remove_photo')) + '</button>' : '') +
+      '<button class="btn ghost" id="photoCancel">' + esc(t('confirm.cancel')) + '</button>' +
+      '</div>'
+    );
+    $('#photoCancel').onclick = closeModal;
+    $('#photoPick').onclick = function () { var f = $('#userPhotoFile'); if (f) f.click(); };
+    var rm = $('#photoRemove');
+    if (rm) rm.onclick = function () { S.userPhoto = ''; saveSettings(); closeModal(); renderAccountUI(); toast(t('account.photo_removed')); };
+  }
+  function readUserPhotoFile(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var raw = String(reader.result || '');
+      function done(src) { S.userPhoto = src; saveSettings(); closeModal(); renderAccountUI(); toast(t('account.photo_saved')); }
+      try {
+        var img = new Image();
+        img.onload = function () {
+          try {
+            var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+            var side = Math.min(iw, ih);
+            var cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+            cv.getContext('2d').drawImage(img, (iw - side) / 2, (ih - side) / 2, side, side, 0, 0, 256, 256);
+            done(cv.toDataURL('image/jpeg', 0.82));
+          } catch (e) { done(raw); }
+        };
+        img.onerror = function () { done(raw); };
+        img.src = raw;
+      } catch (e) { done(raw); }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function fillSettingsUI() {
+    if ($('#setUserName')) $('#setUserName').value = S.userName || '';
+    if ($('#setOtaUrl')) $('#setOtaUrl').value = otaManifestUrl();
+    if ($('#setLang')) $('#setLang').value = lang();
+    if ($('#setTextProvider')) $('#setTextProvider').value = S.textProvider || 'pollinations';
+    if ($('#setPollModel')) $('#setPollModel').value = S.pollModel || 'openai-fast';
+    if ($('#setHordeTextModel')) $('#setHordeTextModel').value = S.hordeTextModel || '';
+    if ($('#setCustomBase')) $('#setCustomBase').value = S.customBase || '';
+    if ($('#setCustomKey')) $('#setCustomKey').value = S.customKey || '';
+    if ($('#setCustomModel')) $('#setCustomModel').value = S.customModel || '';
+    if ($('#setImgProvider')) $('#setImgProvider').value = S.imgProvider || 'pollinations';
+    if ($('#setHordeImgModel')) $('#setHordeImgModel').value = S.hordeImgModel || 'WAI-NSFW-illustrious-SDXL';
+    if ($('#setLang')) $('#setLang').value = lang();
+    if ($('#setVoiceNatural')) $('#setVoiceNatural').checked = S.voiceNatural !== false;
+    if ($('#voiceHint')) $('#voiceHint').textContent = t(S.voiceNatural !== false ? 'voice.natural_hint' : 'voice.off_hint');
+    renderAccountUI();
+    updateOtaSettingsInfo();
+    syncProviderFields();
+  }
+
+  function syncProviderFields() {
+    var prov = S.textProvider || 'pollinations';
+    var pp = $('#provPollinations'), ph = $('#provHorde'), pc = $('#provCustom');
+    if (pp) pp.classList.toggle('hidden', prov !== 'pollinations');
+    if (ph) ph.classList.toggle('hidden', prov !== 'horde');
+    if (pc) pc.classList.toggle('hidden', prov !== 'custom');
+    var hif = $('#hordeImgFields');
+    if (hif) hif.classList.toggle('hidden', (S.imgProvider || 'pollinations') !== 'horde');
+  }
+
+  function renderMyChars() {
+    var box = $('#myChars');
+    if (!box) return;
+    if (!customChars.length) {
+      box.innerHTML = '<div class="hint" style="margin-bottom:8px">' + esc(t('me.mychars_empty')) + '</div>';
+      return;
+    }
+    box.innerHTML = customChars.map(function (c) {
+      return '<div class="my-char" data-open="' + esc(c.id) + '">' +
+        avatarHTML(c, 'sm') +
+        '<div class="chat-row-main"><div class="chat-row-name">' + esc(c.name) + '</div>' +
+        '<div class="chat-row-last">' + esc(charBrief(c) || '') + '</div></div>' +
+        '<button class="chat-row-del" data-delchar="' + esc(c.id) + '" title="Delete character">✕</button></div>';
+    }).join('');
+  }
+
+  function saveCustomChars() {
+    if (!writeJSON(LS_CUSTOM, customChars)) toast(t('toast.char_error'));
+  }
+
+  function changeLang(next) {
+    if (!window.HOLLY_I18N || !window.HOLLY_I18N[next]) next = 'pt';
+    S.lang = next;
+    saveSettings();
+    applyI18n();
+    renderChips();
+    renderHome();
+    renderChatsList();
+    renderMyChars();
+    populateImgModels();
+    buildQuickPrompts();
+    renderGallery();
+    fillSettingsUI();
+    if (state.screen === 'chat') { renderChatHeader(); renderMessages(); renderQuickChips(); renderChatError(); }
+    if (state.screen === 'moments') renderMoments();
+    updateOtaSettingsInfo();
+    if (ota.popupOpen) renderOtaPopup();
+  }
+
+  // ---------- create / edit character ----------
+  var TAG_LIB = {
+    pt: ['Safado', 'Leal', 'Casados', 'Primeiro amor', 'Romance', 'Frio', 'Omegaverso', 'Sexo', 'Anal', 'Oral', 'BDSM', 'Dominante', 'Submisso', 'Ciumento', 'Fofo', 'Misterioso', 'Vampiro', 'Máfia', 'Fantasia', 'Bilionário', 'Gamer', 'Streamer', 'Atleta', 'Tatuado', 'Loira', 'Ruiva', 'Morena', 'Chefe', 'Colega', 'Ex', 'Amiga', 'Sogra', 'Cunhada', 'Namorada', 'Esposa', 'Amante', 'OnlyFans', 'Acompanhante', 'Enfermeira', 'Professora', 'Massagista', 'Cowboy', 'Pirata', 'Bruxa', 'Anjo', 'Demônio', 'Mamãe', 'Solteiro'],
+    en: ['Naughty', 'Loyal', 'Married', 'First love', 'Romance', 'Cold', 'Omegaverse', 'Sex', 'Anal', 'Oral', 'BDSM', 'Dominant', 'Submissive', 'Jealous', 'Sweet', 'Mysterious', 'Vampire', 'Mafia', 'Fantasy', 'Billionaire', 'Gamer', 'Streamer', 'Athletic', 'Tattooed', 'Blonde', 'Redhead', 'Brunette', 'Boss', 'Coworker', 'Ex', 'Friend', 'Mother-in-law', 'Sister-in-law', 'Girlfriend', 'Wife', 'Lover', 'OnlyFans', 'Escort', 'Nurse', 'Teacher', 'Masseuse', 'Cowboy', 'Pirate', 'Witch', 'Angel', 'Demon', 'Mommy', 'Single'],
+    es: ['Picante', 'Leal', 'Casados', 'Primer amor', 'Romance', 'Frío', 'Omegaverso', 'Sexo', 'Anal', 'Oral', 'BDSM', 'Dominante', 'Sumiso', 'Celoso', 'Tierno', 'Misterioso', 'Vampiro', 'Mafia', 'Fantasía', 'Millonario', 'Gamer', 'Streamer', 'Atlético', 'Tatuado', 'Rubia', 'Pelirroja', 'Morena', 'Jefe', 'Colega', 'Ex', 'Amiga', 'Suegra', 'Cuñada', 'Novia', 'Esposa', 'Amante', 'OnlyFans', 'Acompañante', 'Enfermera', 'Profesora', 'Masajista', 'Vaquero', 'Pirata', 'Bruja', 'Ángel', 'Demonio', 'Mamá', 'Soltero']
+  };
+  function tagLibrary() {
+    var lg = lang();
+    return TAG_LIB[lg] || TAG_LIB.pt;
+  }
+  function tagListFromInput() {
+    var el = $('#cTags');
+    return String(el ? el.value : '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+  }
+  function renderTagLib() {
+    var box = $('#cTagLib');
+    if (!box) return;
+    var cur = tagListFromInput().map(function (x) { return x.toLowerCase(); });
+    box.innerHTML = tagLibrary().map(function (tag) {
+      var on = cur.indexOf(tag.toLowerCase()) >= 0;
+      return '<button type="button" class="tag-chip' + (on ? ' on' : '') + '" data-tagchip="' + esc(tag) + '">' + esc(tag) + '</button>';
+    }).join('');
+  }
+  function toggleTagChip(tag) {
+    var inp = $('#cTags');
+    if (!inp) return;
+    var list = tagListFromInput();
+    var idx = -1;
+    for (var i = 0; i < list.length; i++) if (list[i].toLowerCase() === String(tag).toLowerCase()) { idx = i; break; }
+    if (idx >= 0) list.splice(idx, 1);
+    else if (list.length < 12) list.push(tag);
+    inp.value = list.join(', ');
+    renderTagLib();
+  }
+  function setCreateHeader(editing) {
+    var title = $('#createTitle'), sub = $('#createSub'), save = $('#createSave');
+    if (title) title.textContent = t(editing ? 'create.edit_title' : 'create.title');
+    if (sub) sub.textContent = t(editing ? 'create.sub_edit' : 'create.sub');
+    if (save) save.textContent = t(editing ? 'create.save_edit' : 'create.save');
+  }
+  function openCreate(from) {
+    state.createFrom = from || 'home';
+    state.editCharId = null;
+    state.pickingAccent = 0;
+    state.createAvatar = '';
+    $('#cName').value = '';
+    $('#cAge').value = '';
+    $('#cGender').value = 'female';
+    $('#cRel').value = 'fwb';
+    $('#cProfession').value = '';
+    $('#cTagline').value = '';
+    $('#cTags').value = '';
+    $('#cPhysical').value = '';
+    $('#cFeelings').value = '';
+    $('#cMoments').value = '';
+    $('#cScenario').value = '';
+    $('#cPersona').value = '';
+    $('#cSpeech').value = '';
+    $('#cGreeting').value = '';
+    $('#cEmoji').value = '';
+    $('#cAvatar').value = '';
+    $('#cTheme').value = 'none';
+    $('#cVoice').value = 'auto';
+    var cf = $('#cFile'); if (cf) cf.value = '';
+    updateAvatarPreview('');
+    setCreateHeader(false);
+    renderTagLib();
+    renderAccents();
+    showScreen('create');
+  }
+  function openEditChar(id) {
+    var c = null;
+    for (var i = 0; i < customChars.length; i++) if (customChars[i].id === id) { c = customChars[i]; break; }
+    if (!c) return;
+    state.createFrom = 'chat';
+    state.editCharId = c.id;
+    state.createAvatar = /^data:image\//i.test(c.avatar || '') ? c.avatar : '';
+    var acc = 0;
+    if (c.grad && c.grad.length === 2) {
+      for (var a = 0; a < ACCENTS.length; a++) if (ACCENTS[a][0] === c.grad[0] && ACCENTS[a][1] === c.grad[1]) { acc = a; break; }
+    }
+    state.pickingAccent = acc;
+    $('#cName').value = c.name || '';
+    $('#cAge').value = c.age || '';
+    $('#cGender').value = c.gender || (window.hollyIsFemale && !window.hollyIsFemale(c) ? 'male' : 'female');
+    $('#cRel').value = ['fwb', 'partner', 'affair', 'ex', 'work', 'creator', 'escort'].indexOf(c.rel) >= 0 ? c.rel : 'fwb';
+    $('#cProfession').value = c.profession || '';
+    $('#cTagline').value = c.brief || '';
+    $('#cTags').value = (c.tags || []).join(', ');
+    $('#cPhysical').value = c.physical || '';
+    $('#cFeelings').value = c.feelings || '';
+    $('#cMoments').value = c.moments || '';
+    $('#cScenario').value = c.scenario || '';
+    $('#cPersona').value = c.persona || '';
+    $('#cSpeech').value = c.speech || '';
+    $('#cGreeting').value = c.greeting || '';
+    $('#cEmoji').value = c.emoji || '';
+    $('#cAvatar').value = (!/^data:image\//i.test(c.avatar || '') && /^https?:\/\//i.test(c.avatar || '')) ? c.avatar : '';
+    $('#cTheme').value = c.theme || 'none';
+    $('#cVoice').value = (c.voice && VOICE_TUNING[c.voice]) ? c.voice : 'auto';
+    var cf = $('#cFile'); if (cf) cf.value = '';
+    updateAvatarPreview(c.avatar || '');
+    setCreateHeader(true);
+    renderTagLib();
+    renderAccents();
+    showScreen('create');
+  }
+
+  function renderAccents() {
+    var box = $('#cAccents');
+    if (!box) return;
+    box.innerHTML = ACCENTS.map(function (a, i) {
+      return '<button type="button" class="acc' + (state.pickingAccent === i ? ' active' : '') + '" data-acc="' + i + '" style="background:linear-gradient(135deg,' + a[0] + ',' + a[1] + ')"></button>';
+    }).join('');
+  }
+
+  function createCharacter() {
+    var name = ($('#cName').value || '').trim();
+    var ageRaw = ($('#cAge').value || '').trim();
+    var age = ageRaw ? parseInt(ageRaw, 10) : 24;
+    var gender = $('#cGender') ? ($('#cGender').value || 'female') : 'female';
+    var rel = $('#cRel') ? ($('#cRel').value || 'fwb') : 'fwb';
+    var theme = $('#cTheme') ? ($('#cTheme').value || 'none') : 'none';
+    var voice = $('#cVoice') ? ($('#cVoice').value || 'auto') : 'auto';
+    var profession = ($('#cProfession') ? $('#cProfession').value || '' : '').trim();
+    var tagline = ($('#cTagline').value || '').trim();
+    var tags = tagListFromInput().slice(0, 12);
+    var physical = ($('#cPhysical') ? $('#cPhysical').value || '' : '').trim();
+    var feelings = ($('#cFeelings') ? $('#cFeelings').value || '' : '').trim();
+    var moments = ($('#cMoments') ? $('#cMoments').value || '' : '').trim();
+    var scenario = ($('#cScenario') ? $('#cScenario').value || '' : '').trim();
+    var speech = ($('#cSpeech') ? $('#cSpeech').value || '' : '').trim();
+    var greeting = ($('#cGreeting').value || '').trim();
+    var persona = ($('#cPersona').value || '').trim();
+    var emoji = ($('#cEmoji').value || '').trim() || '✨';
+    var avatar = state.createAvatar || ($('#cAvatar').value || '').trim();
+    if (!name) { toast(t('create.error_name')); return; }
+    if (!ageRaw) age = parseInt(age, 10);
+    if (!age || age < 18 || age > 99) { toast(t('create.error_age')); return; }
+    if (!persona && !physical) { toast(t('create.error_persona')); return; }
+    if (avatar && !/^data:image\//i.test(avatar) && !/^https?:\/\//i.test(avatar)) { toast(t('toast.avatar_url')); return; }
+    var fields = {
+      name: name,
+      age: age,
+      gender: gender,
+      rel: rel,
+      theme: theme === 'none' ? '' : theme,
+      voice: VOICE_TUNING[voice] ? voice : 'auto',
+      profession: profession,
+      brief: tagline || t('create.default_brief'),
+      tags: tags,
+      physical: physical,
+      feelings: feelings,
+      moments: moments,
+      scenario: scenario,
+      speech: speech,
+      emoji: emoji,
+      grad: ACCENTS[state.pickingAccent] || ACCENTS[0],
+      avatar: avatar,
+      greeting: greeting || t('create.default_greeting'),
+      persona: persona || physical
+    };
+    if (state.editCharId) {
+      var idx = -1;
+      for (var i = 0; i < customChars.length; i++) if (customChars[i].id === state.editCharId) { idx = i; break; }
+      if (idx < 0) { toast(t('toast.char_error')); return; }
+      var merged = Object.assign({}, customChars[idx], fields);
+      merged.custom = true;
+      merged.builtin = false;
+      customChars[idx] = merged;
+      saveCustomChars();
+      refreshChars();
+      renderHome();
+      renderMyChars();
+      renderChips();
+      state.editCharId = null;
+      toast(t('create.saved'));
+      openChat(merged.id);
+      return;
+    }
+    var id = 'custom_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+    var c = Object.assign({ id: id, custom: true, builtin: false }, fields);
+    customChars.unshift(c);
+    saveCustomChars();
+    refreshChars();
+    renderHome();
+    renderMyChars();
+    renderChips();
+    toast(t('create.created'));
+    openChat(id);
+  }
+
+  // ---------- lightbox ----------
+  function showLightbox(src) {
+    $('#lightboxImg').src = src;
+    $('#lightbox').classList.remove('hidden');
+  }
+  function hideLightbox() {
+    $('#lightbox').classList.add('hidden');
+    $('#lightboxImg').removeAttribute('src');
+  }
+
+  // ---------- v3: profile, poses, phone ----------
+  function lookOf(c) {
+    return (window.HOLLY_LOOK && window.HOLLY_LOOK[c.id]) || c.persona || charBrief(c) || c.name;
+  }
+  function explicitPrompt(c, extra) {
+    var fem = window.hollyIsFemale ? window.hollyIsFemale(c) : true;
+    var look = String(lookOf(c) || '').replace(/\s+/g, ' ').slice(0, 210);
+    var who = fem ? ('a real adult woman (' + look + ')') : ('a real adult man (' + look + ')');
+    var body = fem
+      ? 'completely nude, big natural breasts with hard nipples, shaved pussy fully exposed, legs spread wide,'
+      : 'completely nude, hard cock fully exposed, toned body,';
+    var tail = 'raw explicit amateur porn photo, shot on a phone with direct flash, candid real photo, natural skin texture, no makeup, realistic body proportions, film grain, uncensored 18+ pornography, highly detailed';
+    var ex = String(extra || '');
+    if (!fem) ex = ex.replace(/\bher\b/g, 'his').replace(/\bshe\b/g, 'he');
+    return 'raw explicit photo of ' + who + ', ' + body + ' ' + ex + ', ' + tail;
+  }
+  function bioOf(c) {
+    if (lang() === 'pt') return c.persona || charBrief(c) || '';
+    return c['persona_' + lang()] || charBrief(c) || '';
+  }
+  function charPhotos(c) {
+    var rec = ensureCharSessions(c.id);
+    var list = [];
+    var seen = {};
+    rec.list.forEach(function (chat) {
+      if (chat && Array.isArray(chat.photos)) list = list.concat(chat.photos);
+      if (chat && Array.isArray(chat.messages)) {
+        chat.messages.forEach(function (m) { if (m && m.type === 'image' && m.dataUrl) list.push(m.dataUrl); });
+      }
+    });
+    return list.filter(function (x) { if (!x || seen[x]) return false; seen[x] = 1; return true; });
+  }
+  function addCharPhoto(c, dataUrl) {
+    var chat = chatFor(c.id);
+    if (!Array.isArray(chat.photos)) chat.photos = [];
+    chat.photos.unshift(dataUrl);
+    if (chat.photos.length > 8) chat.photos.length = 8;
+    saveChats();
+  }
+
+  function openProfile(id) {
+    var c = getChar(id);
+    if (!c) return;
+    var tags = (c.tags || []).map(function (x) { return '<span class="prof-tag">' + esc(x) + '</span>'; }).join('');
+    var av = '<div class="prof-avatar" style="background:' + charGrad(c) + '">' +
+      (c.avatar
+        ? '<img src="' + esc(c.avatar) + '" alt="" onerror="this.style.display=\'none\'">'
+        : '<span style="font-size:30px;display:flex;align-items:center;justify-content:center;height:100%">' + esc(c.emoji || '✨') + '</span>') +
+      '</div>';
+    openModal(
+      '<div class="prof-head">' + av +
+        '<div><div class="prof-name">' + esc(c.name) + '</div>' +
+        '<div class="prof-sub">' + esc(t('prof.years', { n: c.age || 18 })) + ' · ' + esc(charBrief(c)) + '</div></div></div>' +
+      '<div class="prof-bio">' + esc(bioOf(c)) + '</div>' +
+      '<div style="margin-bottom:10px">' + tags + '</div>' +
+      '<div class="prof-actions">' +
+        '<button class="btn primary wide" id="pPhone">📱 ' + esc(t('prof.phone', { name: c.name })) + '</button>' +
+        '<button class="btn outline" id="pChat">' + esc(t('prof.chat', { name: c.name })) + '</button>' +
+        '<button class="btn outline" id="pImg">🖼 ' + esc(t('prof.image')) + '</button>' +
+        (c.custom ? '<button class="btn outline" id="pEdit">✏️ ' + esc(t('edit.button')) + '</button>' : '') +
+      '</div>'
+    );
+    var pEdit = $('#pEdit');
+    if (pEdit) pEdit.onclick = function () { closeModal(); openEditChar(c.id); };
+    $('#pChat').onclick = function () {
+      if (state.screen === 'chat' && state.activeId === c.id) closeModal(); else openChat(c.id);
+    };
+    $('#pPhone').onclick = function () { openPhone(c); };
+    $('#pImg').onclick = function () {
+      var poses = window.HOLLY_POSES || [];
+      var pose = poses[Math.floor(Math.random() * poses.length)] || null;
+      runPose(c, pose, explicitPrompt(c, pose ? pose.prompt : 'nude selfie looking at the camera, full body'), t('prof.image'));
+    };
+  }
+
+  function openPoseModal(c) {
+    var poses = window.HOLLY_POSES || [];
+    openModal(
+      '<h3>' + esc(t('pose.title', { name: c.name })) + '</h3>' +
+      '<p>' + esc(t('pose.hint')) + '</p>' +
+      '<div class="pos-grid">' + poses.map(function (p) {
+        return '<button class="pos-btn" data-pose="' + esc(p.id) + '">' + esc(t(p.key)) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="modal-actions">' +
+        '<button class="btn outline" id="poseCustom">✏️ ' + esc(t('pose.custom')) + '</button>' +
+        '<button class="btn ghost" id="poseBack">' + esc(t('imagine.back')) + '</button>' +
+      '</div>'
+    );
+    var inChat = state.screen === 'chat' && state.activeId === c.id;
+    $$('.pos-btn').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-pose');
+        var pose = poses.filter(function (x) { return x.id === id; })[0];
+        if (pose) runPose(c, pose, null, null);
+      };
+    });
+    $('#poseCustom').onclick = function () { openChatImageModal(c); };
+    $('#poseBack').onclick = function () { if (inChat) closeModal(); else openProfile(c.id); };
+  }
+
+  function runPose(c, pose, customPrompt, customLabel) {
+    var label = customLabel || (pose ? t(pose.key) : t('prof.image'));
+    var prompt = customPrompt || explicitPrompt(c, pose ? pose.prompt : 'nude selfie looking at the camera, full body');
+    var token = { cancelled: false };
+    openModal(
+      '<h3>' + esc(t('pose.title', { name: c.name })) + '</h3>' +
+      '<p id="poseStatus">' + esc(pose ? t('pose.generating', { pose: label }) : t('prog.generating')) + '</p>' +
+      '<div class="modal-actions"><button class="btn outline" id="poseStop">' + esc(t('imagine.cancel')) + '</button></div>'
+    );
+    $('#poseStop').onclick = function () { token.cancelled = true; };
+    (async function () {
+      try {
+        var dataUrl = await generateImage(prompt, {
+          provider: S.imgProvider,
+          model: (S.imgProvider === 'horde' ? S.hordeImgModel : S.imgModel),
+          size: S.imgSize || '512x768',
+          token: token,
+          onProgress: function (m) { var el = $('#poseStatus'); if (el) el.textContent = m; }
+        });
+        if (token.cancelled) throw new Error('Cancelled');
+        addCharPhoto(c, dataUrl);
+        var chat = chatFor(c.id);
+        chat.messages.push({ role: 'assistant', type: 'image', dataUrl: dataUrl, prompt: label + ' · ' + c.name, content: '', ts: Date.now() });
+        chat.updated = Date.now();
+        saveChats();
+        if (state.screen === 'chat' && state.activeId === c.id) renderMessages();
+        renderChatsList();
+        var inChat = state.screen === 'chat' && state.activeId === c.id;
+        openModal(
+          '<h3>' + esc(t('pose.title', { name: c.name })) + '</h3>' +
+          '<p>' + esc(label) + '</p>' +
+          '<img class="gen-img" src="' + dataUrl + '" alt="">' +
+          '<div class="modal-actions" style="flex-direction:column">' +
+          '<button class="btn primary" id="poseChat">' + esc(inChat ? t('pose.back_chat') : t('pose.chat')) + '</button>' +
+          '<button class="btn outline" id="poseMore">' + esc(t('pose.more')) + '</button>' +
+          '<button class="btn ghost" id="poseClose">' + esc(t('pose.close')) + '</button></div>'
+        );
+        $('#poseChat').onclick = function () { if (inChat) closeModal(); else openChat(c.id); };
+        $('#poseMore').onclick = function () { openPoseModal(c); };
+        $('#poseClose').onclick = function () { if (inChat) closeModal(); else openProfile(c.id); };
+      } catch (e) {
+        if (token.cancelled || (e && e.message === 'Cancelled')) { openPoseModal(c); return; }
+        openModal(
+          '<h3>' + esc(t('imagine.error_title')) + '</h3>' +
+          '<p style="color:#ffb3ba">' + esc((e && e.message) || t('chat.error.generic')) + '</p>' +
+          '<div class="modal-actions"><button class="btn outline" id="poseBack2">' + esc(t('imagine.back')) + '</button></div>'
+        );
+        $('#poseBack2').onclick = function () { openPoseModal(c); };
+      }
+    })();
+  }
+
+  // ---------- phone ----------
+  function charSongs(id) {
+    var a = songs[id];
+    return Array.isArray(a) ? a : [];
+  }
+  function songSummary(c) {
+    var chat = chatFor(c.id);
+    var parts = [];
+    (chat.messages || []).forEach(function (m) {
+      if (!m) return;
+      if (m.type === 'image') { parts.push((m.role === 'user' ? displayUserName() : c.name) + ': [photo]'); return; }
+      var txt = String(m.content || '').replace(/<thought>[\s\S]*?<\/thought>/gi, '').replace(/\s+/g, ' ').trim();
+      if (!txt) return;
+      parts.push((m.role === 'user' ? displayUserName() : c.name) + ': ' + txt.slice(0, 280));
+    });
+    return parts.slice(-18).join('\n');
+  }
+  function fallbackSong(c, langCode) {
+    var fem = window.hollyIsFemale ? window.hollyIsFemale(c) : true;
+    var lg = langCode || lang();
+    var tags = (c.tags || []).join(', ');
+    var title = lg === 'en' ? ('Only ' + c.name) : (lg === 'es' ? ('Solo ' + c.name) : ('Só ' + c.name));
+    var genre = lg === 'en' ? 'romantic pop' : (lg === 'es' ? 'pop romántico' : 'pop romântico');
+    var L;
+    if (lg === 'en') {
+      L = [
+        'You walked in and the whole room went quiet,',
+        'I forgot my lines and I forgot the fear.',
+        'Your name is written somewhere under my skin,',
+        c.name + ', ' + (fem ? 'she' : 'he') + ' is all I hear.',
+        '',
+        'And if the night gets cold, hold on to me,',
+        'We are the kind of story they do not believe.',
+        'Every mistake, every scar, every secret we keep,',
+        'I would live it all again just to fall asleep',
+        'next to you... next to you.'
+      ];
+    } else if (lg === 'es') {
+      L = [
+        'Entraste y la sala entera se quedó en silencio,',
+        'olvidé mis líneas y también el miedo.',
+        'Tu nombre está escrito debajo de mi piel,',
+        c.name + ', no dejo de escucharte otra vez.',
+        '',
+        'Y si la noche enfría, agárrate de mí,',
+        'somos la historia que no saben creer.',
+        'Cada error, cada cicatriz, cada secreto que guardé,',
+        'lo viviría otra vez solo para dormir',
+        'junto a ti... junto a ti.'
+      ];
+    } else {
+      L = [
+        'Você entrou e a sala inteira ficou quieta,',
+        'eu esqueci a fala e esqueci o medo.',
+        'Seu nome tá escrito em algum lugar da minha pele,',
+        c.name + ', eu só consigo ouvir você.',
+        '',
+        'E se a noite esfriar, se agarra em mim,',
+        'a gente é a história que ninguém aí sabe crer.',
+        'Cada erro, cada cicatriz, cada segredo que guardei,',
+        'eu viveria tudo de novo só pra dormir',
+        'do seu lado... do seu lado.'
+      ];
+    }
+    if (tags) L.push('[' + tags + ']');
+    return { title: title, genre: genre, lyrics: L.join('\n') };
+  }
+  function parseSongJSON(raw) {
+    var txt = String(raw || '').replace(/<thought>[\s\S]*?<\/thought>/gi, '').trim();
+    var a = txt.indexOf('{'), b = txt.lastIndexOf('}');
+    if (a < 0 || b <= a) return null;
+    try {
+      var o = JSON.parse(txt.slice(a, b + 1));
+      if (!o || !o.title || !o.lyrics) return null;
+      var lyr = Array.isArray(o.lyrics) ? o.lyrics.join('\n') : String(o.lyrics);
+      return { title: String(o.title).slice(0, 60), genre: String(o.genre || 'pop').slice(0, 40), lyrics: lyr.slice(0, 1600) };
+    } catch (e) { return null; }
+  }
+  async function composeSong(c) {
+    if (state.songBusy) { toast(t('toast.song_busy')); return; }
+    if (!c) return;
+    state.songBusy = true;
+    if (state.phone) renderPhone();
+    var lg = lang();
+    var summary = songSummary(c) || (c.persona || c.brief || c.name);
+    var sys = 'You are a songwriter. You write an original short song in the language "' + lg + '" about the relationship between ' + c.name + ' and the user, based on their chat history. Style: ' + (lg === 'en' ? 'pop' : lg === 'es' ? 'pop' : 'pop brasileiro') + '. Respond with ONLY a JSON object: {"title": "...", "genre": "...", "lyrics": "verse lines separated by \\n, 8 to 14 lines"}. No markdown, no comments.';
+    var userMsg = 'Character: ' + c.name + (c.age ? ', ' + c.age : '') + (c.tags && c.tags.length ? ' | tags: ' + c.tags.join(', ') : '') + '\n' +
+      (c.persona || '') + '\n' + (c.moments ? 'Moments together: ' + c.moments + '\n' : '') +
+      'Chat history:\n' + summary;
+    var out = null;
+    try {
+      var raw = await completeText(c, sys, [{ role: 'user', content: userMsg }]);
+      out = parseSongJSON(raw);
+    } catch (e) { out = null; }
+    if (!out) out = fallbackSong(c, lg);
+    var emojiList = ['🎵', '🎶', '💞', '🌙', '🔥', '💌'];
+    var song = {
+      id: 'song_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      title: out.title,
+      genre: out.genre,
+      artist: c.name,
+      lyrics: out.lyrics,
+      emoji: emojiList[Math.floor(Math.random() * emojiList.length)],
+      hue: Math.floor(Math.random() * 360),
+      created: Date.now()
+    };
+    songs[c.id] = [song].concat(charSongs(c.id)).slice(0, 20);
+    writeJSON(LS_SONGS, songs);
+    state.songBusy = false;
+    if (state.phone && state.phone.charId === c.id) {
+      state.phone.app = 'music';
+      state.phone.playing = { kind: 'song', idx: 0, playing: false };
+      state.phone.songOpen = 0;
+      renderPhone();
+    }
+    toast(t('toast.song_created'));
+  }
+
+  function openPhone(c) {
+    state.phone = { charId: c.id, app: null, thread: null, post: null, postImage: null, yt: null, ch: null, results: null, q: '', busy: false, status: '', token: null, gpsSel: null, playing: null, songOpen: null };
+    renderPhone();
+  }
+  function closePhone() {
+    state.phone = null;
+    closeModal();
+  }
+  function phoneApps() {
+    var svg = function (inner, vb) { return '<svg viewBox="' + (vb || '0 0 24 24') + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg>'; };
+    return [
+      ['gallery', svg('<rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="8.5" cy="9.5" r="1.6" fill="currentColor" stroke="none"/><path d="M21 15.5l-4.5-4.5L7.5 20"/>'), 'phone.gallery', 'linear-gradient(135deg,#ff7cc0,#a855f7)'],
+      ['whatsapp', svg('<path d="M4 20l1.3-3.8A7.8 7.8 0 1112 20.2H8.2L4 20z"/><path d="M9.2 8.8c.2-.4.6-.4.9-.3l1 .4c.4.2.4.6.3 1l-.3.8c.7 1.1 1.6 2 2.7 2.6l.8-.4c.4-.2.8-.1 1 .3l.5 1c.1.4.1.7-.3.9-.7.4-1.6.4-2.4.1a10 10 0 01-5.6-5.6c-.3-.8-.2-1.7.1-2.4z" fill="currentColor" stroke="none"/>'), 'phone.whatsapp', 'linear-gradient(135deg,#5ef08d,#0f9d4d)'],
+      ['youtube', svg('<rect x="2.5" y="5" width="19" height="14" rx="4.5" fill="currentColor" stroke="none"/><path d="M10 8.8l6 3.2-6 3.2z" fill="#e11d2f" stroke="none"/>'), 'phone.youtube', 'linear-gradient(135deg,#ff6262,#d3122a)'],
+      ['chrome', svg('<circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="3.3"/><path d="M12 3.8h7.2M4.6 15.6l3.8-2.4M16.2 19.8l-2.2-4.2"/>'), 'phone.chrome', 'linear-gradient(135deg,#4285f4,#34a853 42%,#fbbc05 70%,#ea4335)'],
+      ['google', '<svg viewBox="0 0 24 24"><text x="12" y="17.5" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor" font-family="Arial,Helvetica,sans-serif">G</text></svg>', 'phone.google', 'linear-gradient(135deg,#68a4ff,#1a5fd0)'],
+      ['instagram', svg('<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/>'), 'phone.instagram', 'linear-gradient(135deg,#f9ce34,#ee2a7b 55%,#6228d7)'],
+      ['notes', svg('<path d="M6 3.5h9l4 4V20a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 015 20V5A1.5 1.5 0 016.5 3.5z"/><path d="M15 3.5V8h4M8.5 12h7M8.5 15.5h5"/>'), 'phone.notes', 'linear-gradient(135deg,#ffe27a,#f0a800)'],
+      ['gps', svg('<path d="M12 21s7-5.2 7-11a7 7 0 10-14 0c0 5.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/>'), 'phone.gps', 'linear-gradient(135deg,#5ef08d,#0f9d4d)'],
+      ['music', svg('<path d="M9 18V5l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="15" r="2.5"/>'), 'phone.music', 'linear-gradient(135deg,#fb7185,#ff2f92)'],
+      ['calls', svg('<path d="M5.2 4h4l1.5 4-2.1 1.6a12 12 0 006.1 6.1l1.6-2.1 4 1.5v4a1 1 0 01-1.1 1A16 16 0 014.2 5.1 1 1 0 015.2 4z" fill="currentColor" stroke="none"/>'), 'phone.calls', 'linear-gradient(135deg,#5ef08d,#0b8f47)']
+    ];
+  }
+  function phoneStatusIcons() {
+    var signal = '<svg width="15" height="11" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>';
+    var wifi = '<svg width="15" height="11" viewBox="0 0 18 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 4.5a10 10 0 0114 0M4.6 7.4a6.4 6.4 0 018.8 0"/><circle cx="9" cy="10.4" r="1.2" fill="currentColor" stroke="none"/></svg>';
+    var battery = '<svg width="24" height="12" viewBox="0 0 26 12"><rect x="0.6" y="0.6" width="22" height="10.8" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".55"/><rect x="2.2" y="2.2" width="17.5" height="7.6" rx="2" fill="currentColor"/><rect x="24" y="3.6" width="2" height="4.8" rx="1" fill="currentColor" fill-opacity=".55"/></svg>';
+    return signal + wifi + battery;
+  }
+  function googleFor(d, q) {
+    for (var i = 0; i < d.searches.length; i++) {
+      if (d.searches[i].q.toLowerCase() === q.toLowerCase()) return d.searches[i];
+    }
+    var base = d.searches[0];
+    if (!base) return { q: q, results: [] };
+    return {
+      q: q,
+      results: base.results.map(function (r) {
+        return {
+          title: r.title.split(base.q).join(q),
+          url: r.url,
+          snippet: r.snippet.split(base.q).join(q)
+        };
+      })
+    };
+  }
+  function phoneGen(c, prompt, forPost) {
+    var ph = state.phone;
+    if (!ph || ph.busy) return;
+    ph.busy = true;
+    ph.status = '';
+    ph.busyKind = forPost ? 'post' : 'gallery';
+    ph.token = { cancelled: false };
+    var token = ph.token;
+    renderPhone();
+    generateImage(prompt, {
+      provider: S.imgProvider,
+      model: (S.imgProvider === 'horde' ? S.hordeImgModel : S.imgModel),
+      size: S.imgSize || '512x768',
+      token: token,
+      onProgress: function (m) { var el = $('#phoneStatus'); if (el && ph.busy) el.textContent = m; }
+    }).then(function (dataUrl) {
+      if (token.cancelled) throw new Error('Cancelled');
+      addCharPhoto(c, dataUrl);
+      ph.busy = false;
+      if (ph.busyKind === 'post') ph.postImage = dataUrl;
+      renderPhone();
+    }).catch(function (e) {
+      ph.busy = false;
+      ph.status = (e && e.message === 'Cancelled') ? t('toast.cancelled') : ((e && e.message) || t('chat.error.generic'));
+      renderPhone();
+    });
+  }
+  function phoneBack(ph) {
+    if (ph.thread != null) ph.thread = null;
+    else if (ph.post != null) { ph.post = null; ph.postImage = null; }
+    else if (ph.yt != null) ph.yt = null;
+    else if (ph.ch != null) ph.ch = null;
+    else if (ph.results != null) ph.results = null;
+    else ph.app = null;
+    ph.status = '';
+    renderPhone();
+  }
+  function phoneStatusHTML(ph) {
+    if (ph.busy) {
+      return '<div class="phone-sub" id="phoneStatus">' + esc(t('phone.gen_busy')) + '</div>' +
+        '<div style="margin-bottom:8px"><button class="btn outline" id="phoneCancel">' + esc(t('imagine.cancel')) + '</button></div>';
+    }
+    if (ph.status) return '<div class="phone-sub" id="phoneStatus" style="color:#ffb3ba">' + esc(ph.status) + '</div>';
+    return '';
+  }
+
+  function iosDateLabel(lg) {
+    try {
+      var loc = lg === 'en' ? 'en-US' : (lg === 'es' ? 'es-ES' : 'pt-BR');
+      var str = new Date().toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' });
+      return str.charAt(0).toUpperCase() + str.slice(1);
+    } catch (e) { return ''; }
+  }
+  function iosHomeHTML(c, g) {
+    var apps = phoneApps();
+    var byId = {};
+    apps.forEach(function (a) { byId[a[0]] = a; });
+    function ico(id) {
+      var a = byId[id];
+      if (!a) return '';
+      return '<button class="app-ico" data-app="' + a[0] + '" aria-label="' + esc(t(a[2])) + '">' +
+        '<i class="app-glyph" style="background:' + a[3] + '">' + a[1] + '</i>' +
+        '<em>' + esc(t(a[2])) + '</em></button>';
+    }
+    var gridIds = ['gallery', 'youtube', 'google', 'notes', 'gps', 'music'];
+    var dockIds = ['calls', 'whatsapp', 'chrome', 'instagram'];
+    return '<div class="ios-home" id="iosHome">' +
+      '<div class="ios-widgets">' +
+        '<div class="ios-widget ios-clock"><b>' + fmtTime(Date.now()) + '</b><span>' + esc(iosDateLabel(lang())) + '</span></div>' +
+        '<div class="ios-widget ios-weather"><span class="iw-sun">☀️</span><div><b>24°</b><small>' + esc(t('phone.weather')) + '</small></div></div>' +
+      '</div>' +
+      '<div class="ios-apps-wrap" id="phoneApps">' +
+        '<div class="ios-app-grid">' + gridIds.map(ico).join('') + '</div>' +
+        '<div class="ios-home-fill"></div>' +
+        '<div class="ios-dots"><i class="on"></i><i></i><i></i></div>' +
+        '<div class="ios-searchpill"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg><span>' + esc(t('phone.home_search')) + '</span></div>' +
+        '<div class="ios-dock">' + dockIds.map(ico).join('') + '</div>' +
+      '</div>' +
+    '</div>';
+  }
+  function igVerifySVG() {
+    return '<svg class="ig-verified" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#3897f0"/><path d="M7.5 12.4l3 3 6-6.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+  function igIcons() {
+    return {
+      heart: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5S4 15.4 4 9.6A4.4 4.4 0 0112 6.8a4.4 4.4 0 018 2.8c0 5.8-8 10.9-8 10.9z"/></svg>',
+      bubble: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5a8 8 0 01-8 8H5l-2 1.7.7-3.6A8 8 0 1120.5 11.5z"/></svg>',
+      send: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3L10.5 13.5M21 3l-6.5 18-4-8-8-4z"/></svg>',
+      save: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-4-6 4z"/></svg>'
+    };
+  }
+  function igProfileHTML(c, d) {
+    var ig = (d && d.ig) || null;
+    if (!ig) {
+      ig = { handle: (d && d.handle) || '', displayName: c.name || '', category: '', bio: [(d && d.igBio) || ''], link: '', verified: false, counts: { postsText: '0', followersText: '0', followingText: '0' }, highlights: [] };
+    }
+    var ic = igIcons();
+    var photos = charPhotos(c);
+    var ava = c.avatar ? '<img src="' + esc(c.avatar) + '" alt="">' : esc(c.emoji || '✨');
+    var posts = (d && d.posts) || [];
+    return '<div class="ig-app" id="igProfile">' +
+      '<div class="ig-topbar"><div class="ig-top-user"><b>' + esc(ig.handle) + '</b>' + (ig.verified ? igVerifySVG() : '') + '</div>' +
+        '<div class="ig-top-icons"><span>' + ic.heart + '</span><span>' + ic.bubble + '</span></div></div>' +
+      '<div class="ig-profhead">' +
+        '<div class="ig-storyring"><div class="ig-ava" style="background:' + charGrad(c) + '">' + ava + '</div><i class="ig-plus">+</i></div>' +
+        '<div class="ig-stats">' +
+          '<div><b>' + esc(ig.counts.postsText) + '</b><span>' + esc(t('phone.ig_posts_short')) + '</span></div>' +
+          '<div><b>' + esc(ig.counts.followersText) + '</b><span>' + esc(t('phone.ig_followers')) + '</span></div>' +
+          '<div><b>' + esc(ig.counts.followingText) + '</b><span>' + esc(t('phone.ig_following')) + '</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="ig-bio">' +
+        '<div class="ig-display"><b>' + esc(ig.displayName) + '</b><span class="ig-cat">' + esc(ig.category) + '</span></div>' +
+        (ig.bio || []).map(function (ln) { return '<div class="ig-bioline">' + esc(ln) + '</div>'; }).join('') +
+        (ig.link ? '<div class="ig-link">🔗 ' + esc(ig.link) + '</div>' : '') +
+      '</div>' +
+      '<div class="ig-actions-row"><span class="ig-btn">' + esc(t('phone.ig_edit')) + '</span><span class="ig-btn">' + esc(t('phone.ig_share')) + '</span><span class="ig-btn sq">＋</span></div>' +
+      '<div class="ig-highlights">' + (ig.highlights || []).map(function (h) {
+        return '<div class="ig-hl"><span class="ig-hl-circle" style="background:linear-gradient(150deg,hsl(' + h.hue + ',62%,46%),hsl(' + ((h.hue + 60) % 360) + ',58%,24%))"><em>' + esc(h.emoji) + '</em></span><small>' + esc(h.label) + '</small></div>';
+      }).join('') + '</div>' +
+      '<div class="ig-tabs">' +
+        '<span class="on"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg></span>' +
+        '<span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="16" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg></span>' +
+        '<span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6a2 2 0 012-2h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2z"/><circle cx="12" cy="10" r="2.4"/><path d="M7 18c.8-2 2.7-3 5-3s4.2 1 5 3"/></svg></span>' +
+      '</div>' +
+      '<div class="insta-posts">' + posts.map(function (p, i) {
+        var photo = photos[i] || '';
+        var hue = p.hue == null ? ((i * 67 + 280) % 360) : p.hue;
+        return '<div class="ip" data-post="' + i + '" style="background:linear-gradient(155deg,hsl(' + hue + ',58%,36%),hsl(' + ((hue + 48) % 360) + ',60%,17%))">' +
+          (photo ? '<img src="' + esc(photo) + '" alt="">' : '<span class="ip-emoji">' + esc(p.emoji || '✨') + '</span>') +
+        '</div>';
+      }).join('') + '</div>' +
+    '</div>';
+  }
+  function igPostHTML(c, d, post, ph) {
+    var ig = (d && d.ig) || {};
+    var ic = igIcons();
+    var photos = charPhotos(c);
+    var hnd = ig.handle || (d && d.handle) || '';
+    var ava = c.avatar ? '<img src="' + esc(c.avatar) + '" alt="">' : esc(c.emoji || '✨');
+    var hue = post.hue == null ? 300 : post.hue;
+    var media;
+    if (ph.postImage) media = '<img class="gen-img" src="' + esc(ph.postImage) + '" alt="">';
+    else if (photos[ph.post]) media = '<img class="gen-img" src="' + esc(photos[ph.post]) + '" alt="">';
+    else media = '<div class="ig-post-media" style="background:linear-gradient(155deg,hsl(' + hue + ',58%,36%),hsl(' + ((hue + 48) % 360) + ',60%,17%))"><span>' + esc(post.emoji || '✨') + '</span></div>';
+    return '<div class="ig-app ig-postview">' +
+      '<div class="ig-post-head">' +
+        '<div class="ig-mini-ava" style="background:' + charGrad(c) + '">' + ava + '</div>' +
+        '<div class="ig-post-user"><b>' + esc(hnd) + (ig.verified ? igVerifySVG() : '') + '</b><small>' + esc(ig.category || c.name || '') + '</small></div>' +
+        '<span class="ig-more">···</span>' +
+      '</div>' +
+      media +
+      '<div class="ig-actions">' + ic.heart + ic.bubble + ic.send + '<span class="ig-sp">' + ic.save + '</span></div>' +
+      '<div class="ig-likes">♥ ' + esc(t('phone.likes', { n: post.likes })) + '</div>' +
+      '<div class="insta-cap"><b>' + esc(hnd) + '</b> ' + esc(post.caption) + '</div>' +
+      ((post.comments && post.comments.length) ? '<div class="ig-comments">' + post.comments.map(function (cm) {
+        return '<div class="ig-comment"><b>' + esc(cm.user) + '</b> ' + esc(cm.text) + '</div>';
+      }).join('') + '</div>' : '') +
+      '<div class="ig-when">' + esc(post.when || '') + '</div>' +
+      phoneStatusHTML(ph) +
+      '<button class="btn primary block" id="igGen">' + esc(ph.busy ? t('phone.gen_busy') : t('phone.ig_gen')) + '</button>' +
+    '</div>';
+  }
+
+  function renderPhone() {
+    var ph = state.phone;
+    if (!ph) return;
+    var c = getChar(ph.charId);
+    if (!c) { closePhone(); return; }
+    var d = window.hollyPhoneData ? window.hollyPhoneData(c, lang(), displayUserName()) : { contacts: [], threads: [], posts: [], searches: [], notes: [], calls: [], today: '', yesterday: '', callLabels: {} };
+    var g = (c.grad && c.grad.length === 2) ? c.grad : ACCENTS[0];
+    var body = '';
+    var app = ph.app;
+
+    if (!app) {
+      body = iosHomeHTML(c, g);
+    } else if (app === 'gallery') {
+      var photos = charPhotos(c);
+      if (c.avatar) photos = photos.concat([c.avatar]);
+      body = '<div class="phone-sub">' + esc(t('phone.gallery')) + '</div>' +
+        '<div class="phone-app-gallery" id="phoneGallery">' +
+        (photos.length
+          ? photos.map(function (src) { return '<div class="pg" data-full="' + esc(src) + '"><img src="' + esc(src) + '" alt=""></div>'; }).join('')
+          : '<div class="phone-sub" style="grid-column:1/-1">' + esc(t('phone.empty')) + '</div>') +
+        '</div>' +
+        phoneStatusHTML(ph) +
+        '<div class="hint" style="margin:8px 0">' + esc(t('phone.gen_hint')) + '</div>' +
+        '<button class="btn primary block" id="phoneGen">' + esc(ph.busy ? t('phone.gen_busy') : t('phone.gen_new')) + '</button>';
+    } else if (app === 'whatsapp') {
+      if (ph.thread != null && d.threads[ph.thread]) {
+        var th = d.threads[ph.thread];
+        body = '<div class="phone-sub">' + esc(th.contact.name) + ' · ' + esc(th.contact.relation) + '</div>' +
+          '<div class="wa-thread">' + th.msgs.map(function (m) {
+            return '<div class="bubble ' + (m.me ? 'me' : 'them') + '">' + esc(m.text) + '<span class="bt">' + esc(m.time) + '</span></div>';
+          }).join('') + '</div>' +
+          '<div class="hint">' + esc(t('phone.wa_hint')) + '</div>';
+      } else {
+        body = '<div class="phone-sub">' + esc(t('phone.whatsapp')) + '</div>' +
+          d.threads.map(function (t, i) {
+            return '<div class="wa-row" data-thread="' + i + '">' +
+              '<div class="wa-ava" style="filter:hue-rotate(' + (t.contact.hue || 0) + 'deg)">' + esc(t.contact.emoji) + '</div>' +
+              '<div class="wa-main"><div class="wa-name">' + esc(t.contact.name) + ' <span style="color:var(--dim);font-weight:400;font-size:10.5px">· ' + esc(t.contact.relation) + '</span></div>' +
+              '<div class="wa-last">' + esc(t.last) + '</div></div>' +
+              '<div class="wa-time">' + esc(t.time) + '</div></div>';
+          }).join('');
+      }
+    } else if (app === 'gps') {
+      var gps = d.gps || [];
+      body = '<div class="phone-sub">' + esc(t('gps.sub')) + '</div>' +
+        '<div class="gps-map" id="gpsMap">' + gps.map(function (g, i) {
+          return '<div class="gps-pin' + (ph.gpsSel === i ? ' active' : '') + '" data-gps="' + i + '" style="left:' + g.x + '%;top:' + g.y + '%"><i>' + (i + 1) + '</i></div>';
+        }).join('') + '</div>' +
+        '<div class="hint">' + esc(t('gps.map_hint')) + '</div>' +
+        '<div class="gps-list">' + gps.map(function (g, i) {
+          return '<div class="gps-row' + (ph.gpsSel === i ? ' active' : '') + '" data-gps="' + i + '">' +
+            '<div class="gps-num">' + (i + 1) + '</div>' +
+            '<div class="gps-main"><div class="gps-place">' + esc(g.emoji) + ' ' + esc(g.place) + '</div>' +
+            '<div class="gps-area">' + esc(g.area) + '</div>' +
+            '<div class="gps-note">' + esc(g.note) + '</div>' +
+            '<div class="gps-meta"><span class="gps-with">' + esc(t('gps.with')) + ': ' + esc(g.withName) + (g.withRel ? ' (' + esc(g.withRel) + ')' : '') + '</span>' +
+            '<span class="gps-when">' + esc(g.when) + ' · ' + esc(g.time) + '</span></div></div></div>';
+        }).join('') + '</div>';
+    } else if (app === 'music') {
+      var ours = charSongs(c.id);
+      var favs = d.music || [];
+      var pl = ph.playing;
+      var track = null;
+      if (pl && pl.kind === 'song' && ours[pl.idx]) track = ours[pl.idx];
+      else if (pl && pl.kind === 'fav' && favs[pl.idx]) track = favs[pl.idx];
+      if (track) {
+        var tTitle = track.title, tSub = track.genre || '', tEmoji = track.emoji || '🎵', tHue = track.hue || 330, tDur = track.kind === 'song' ? '3:24' : (track.dur || '3:20');
+        body = '<div class="music-player">' +
+          '<div class="mp-cover" style="background:linear-gradient(135deg,hsl(' + tHue + ',65%,42%),hsl(' + ((tHue + 60) % 360) + ',65%,24%))">' + esc(tEmoji) + '</div>' +
+          '<div class="mp-info"><b>' + esc(tTitle) + '</b><small>' + esc(t('music.by')) + ' ' + esc(track.artist || c.name) + ' · ' + esc(tSub) + '</small></div>' +
+          '<button class="mp-toggle" id="mpToggle">' + (pl.playing ? '⏸' : '▶') + '</button>' +
+          '<div class="mp-bar"><i class="' + (pl.playing ? 'on' : '') + '"></i></div>' +
+          '<span class="mp-time">' + esc(t(pl.playing ? 'music.playing' : 'music.pause')) + ' · ' + esc(tDur) + '</span>' +
+          '</div>' +
+          (track.lyrics ? '<div class="mp-lyrics">' + esc(track.lyrics) + '</div>' :
+            (track.hook ? '<div class="mp-lyrics">' + esc(track.hook) + '</div>' : ''));
+      } else {
+        body = '';
+      }
+      body += '<button class="btn primary block" id="songGen"' + (state.songBusy ? ' disabled' : '') + '>' +
+        '🎼 ' + esc(t(state.songBusy ? 'music.creating' : 'music.create')) + '</button>' +
+        '<div class="music-section">' + esc(t('music.ours')) + '</div>';
+      if (!ours.length) {
+        body += '<div class="music-empty">' + esc(t('music.empty')) + '</div>';
+      } else {
+        body += ours.map(function (s, i) {
+          var act = ph.playing && ph.playing.kind === 'song' && ph.playing.idx === i;
+          return '<div class="song-row' + (act ? ' active' : '') + '" data-song="' + i + '">' +
+            '<div class="song-cover" style="background:linear-gradient(135deg,hsl(' + (s.hue || 330) + ',65%,42%),hsl(' + (((s.hue || 330) + 60) % 360) + ',65%,24%))">' + esc(s.emoji || '🎵') + '</div>' +
+            '<div class="song-main"><div class="song-title">' + esc(s.title) + '</div><div class="song-meta">' + esc(s.genre || '') + ' · ' + esc(t('music.by')) + ' ' + esc(c.name) + '</div></div>' +
+            '<span class="song-new">' + esc(t('music.new')) + '</span><span class="song-dur">3:24</span></div>' +
+            (ph.songOpen === i ? '<div class="mp-lyrics">' + esc(s.lyrics || '') + '</div>' : '');
+        }).join('');
+      }
+      body += '<div class="music-section">' + esc(t('music.favorites', { name: c.name })) + '</div>' +
+        favs.map(function (f, i) {
+          var fAct = ph.playing && ph.playing.kind === 'fav' && ph.playing.idx === i;
+          return '<div class="song-row' + (fAct ? ' active' : '') + '" data-fav="' + i + '">' +
+            '<div class="song-cover" style="background:linear-gradient(135deg,hsl(' + f.hue + ',65%,42%),hsl(' + ((f.hue + 60) % 360) + ',65%,24%))">' + esc(f.emoji) + '</div>' +
+            '<div class="song-main"><div class="song-title">' + esc(f.title) + '</div><div class="song-meta">' + esc(f.artist) + ' · ' + esc(f.genre) + '</div></div>' +
+            '<span class="song-dur">' + esc(f.dur) + '</span></div>';
+        }).join('');
+    } else if (app === 'google') {
+      body = '<div class="phone-sub">' + esc(t('phone.google')) + '</div>' +
+        '<div class="gsearch"><input id="gqIn" placeholder="' + esc(t('phone.search')) + '…" value="' + esc(ph.q || '') + '"><button class="btn primary" id="gqGo" style="padding:8px 12px;min-height:0;font-size:12px">' + esc(t('phone.search')) + '</button></div>';
+      if (ph.results) {
+        body += '<div class="phone-sub">' + esc(t('phone.results_for', { q: ph.results.q })) + '</div>' +
+          ph.results.results.map(function (r) {
+            return '<div class="gres"><a href="#" onclick="return false">' + esc(r.title) + '</a><div class="gu">' + esc(r.url) + '</div><div class="gs">' + esc(r.snippet) + '</div></div>';
+          }).join('') +
+          '<button class="btn ghost" id="gqReset" style="margin-top:8px">' + esc(t('phone.recent')) + '</button>';
+      } else {
+        body += '<div class="phone-sub">' + esc(t('phone.recent')) + '</div>' +
+          d.searches.map(function (s) {
+            return '<div class="gq" data-q="' + esc(s.q) + '"><span class="h">🕘</span> ' + esc(s.q) + '</div>';
+          }).join('');
+      }
+    } else if (app === 'instagram') {
+      if (ph.post != null && d.posts[ph.post]) {
+        body = igPostHTML(c, d, d.posts[ph.post], ph);
+      } else {
+        body = igProfileHTML(c, d);
+      }
+    } else if (app === 'youtube') {
+      var yts = d.youtube || [];
+      if (ph.yt != null && yts[ph.yt]) {
+        var yv = yts[ph.yt];
+        var ycs = (d.ytComments || []).map(function (cm, ci) {
+          return '<div class="yt-comment"><span class="yt-dot" style="background:hsl(' + ((ci * 83 + 20) % 360) + ',55%,38%)"></span><span>' + esc(cm) + '</span></div>';
+        }).join('');
+        body = '<div class="yt-poster" style="background:' + charGrad(c) + '">' +
+          (c.avatar ? '<img src="' + esc(c.avatar) + '" alt="" onerror="this.style.display=\'none\'">' : '<span class="moment-emoji">' + esc(c.emoji || '▶') + '</span>') +
+          '<span class="yt-play">▶</span><em class="yt-dur">' + esc(yv.dur) + '</em></div>' +
+          '<div class="yt-detail-title">' + esc(yv.title) + '</div>' +
+          '<div class="phone-sub">' + esc(yv.channel) + ' · ' + esc(yv.views) + ' · ' + esc(yv.when) + '</div>' +
+          '<div class="yt-desc">' + esc(yv.desc) + '</div>' +
+          '<div class="yt-desc"><b>' + esc(t('phone.yt_watch')) + '</b> — ' + esc(yv.title) + ' · ' + esc(yv.dur) + '</div>' +
+          '<div class="phone-sub" style="margin-top:10px">' + esc(t('phone.yt_comments')) + '</div>' +
+          '<div class="yt-comments">' + ycs + '</div>';
+      } else {
+        body = '<div class="phone-sub">' + esc(t('phone.youtube')) + '</div>' +
+          '<div class="yt-list">' + yts.map(function (v, i) {
+            var hue = (i * 57 + 310) % 360;
+            return '<div class="yt-row" data-yt="' + i + '">' +
+              '<div class="yt-thumb" style="background:linear-gradient(135deg,hsl(' + hue + ',58%,30%),hsl(' + ((hue + 55) % 360) + ',62%,16%))"><span>▶</span><em>' + esc(v.dur) + '</em></div>' +
+              '<div class="yt-main"><div class="yt-title">' + esc(v.title) + '</div>' +
+              '<div class="yt-meta">' + esc(v.channel) + '</div>' +
+              '<div class="yt-meta">' + esc(v.views) + ' · ' + esc(v.when) + '</div></div></div>';
+          }).join('') + '</div>';
+      }
+    } else if (app === 'chrome') {
+      var chs = d.chrome || [];
+      if (ph.ch != null && chs[ph.ch]) {
+        var cp = chs[ph.ch];
+        body = '<div class="ch-bar"><span>🔒</span><span class="ch-url">' + esc(cp.url) + '</span></div>' +
+          '<div class="ch-page"><div class="ch-fav" style="width:44px;height:44px;font-size:18px;background:hsl(' + cp.hue + ',60%,32%)">' + esc(cp.initial) + '</div>' +
+          '<div><div class="ch-page-title">' + esc(cp.title) + '</div>' +
+          '<div class="ch-meta">' + esc(cp.domain) + ' · ' + esc(cp.when) + '</div></div></div>' +
+          '<div class="ch-snippet">' + esc(cp.snippet) + '</div>' +
+          '<div class="ch-snippet" style="color:var(--muted)">' + esc(t('phone.ch_hint', { name: c.name })) + '</div>' +
+          '<button class="btn primary block" id="chOpen">🌐 ' + esc(t('phone.ch_open')) + '</button>';
+      } else {
+        body = '<div class="phone-sub">' + esc(t('phone.chrome')) + '</div>' +
+          '<div class="ch-list">' + chs.map(function (p, i) {
+            return '<div class="ch-row" data-ch="' + i + '">' +
+              '<div class="ch-fav" style="background:hsl(' + p.hue + ',60%,32%)">' + esc(p.initial) + '</div>' +
+              '<div class="ch-main"><div class="ch-title">' + esc(p.title) + '</div>' +
+              '<div class="ch-meta">' + esc(p.domain) + ' · ' + esc(p.when) + '</div></div></div>';
+          }).join('') + '</div>';
+      }
+    } else if (app === 'notes') {
+      body = '<div class="phone-sub">' + esc(t('phone.notes')) + '</div>' +
+        d.notes.map(function (n) {
+          return '<div class="note-card"><h4>' + esc(n.title) + '</h4><p>' + esc(n.body) + '</p></div>';
+        }).join('');
+    } else if (app === 'calls') {
+      body = '<div class="phone-sub">' + esc(t('phone.calls')) + '</div>' +
+        d.calls.map(function (cl) {
+          var ico = cl.type === 'miss' ? '↘' : (cl.type === 'in' ? '↙' : '↗');
+          var col = cl.type === 'miss' ? '#ff7b8a' : '#7be3a1';
+          return '<div class="wa-row" style="cursor:default">' +
+            '<div class="wa-ava" style="background:#241833">' + esc(cl.name.charAt(0)) + '</div>' +
+            '<div class="wa-main"><div class="wa-name">' + esc(cl.name) + '</div>' +
+            '<div class="wa-last"><span style="color:' + col + '">' + ico + '</span> ' + esc(d.callLabels[cl.type] || '') +
+            (cl.type !== 'miss' ? ' · ' + esc(t('phone.call_dur', { s: cl.dur })) : '') + '</div></div>' +
+            '<div class="wa-time">' + esc(cl.when) + ' ' + esc(cl.time) + '</div></div>';
+        }).join('');
+    }
+
+    var title = app ? t('phone.' + app) : t('phone.title', { name: c.name });
+    var closeBtn = '<button class="phone-close' + (!app ? ' home-x' : '') + '" id="phoneClose" aria-label="Fechar"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+    var wallpaper = !app
+      ? 'background:radial-gradient(480px 420px at 84% 4%,' + g[0] + ' 0%,rgba(0,0,0,0) 64%),radial-gradient(520px 460px at 6% 98%,' + g[1] + ' 0%,rgba(0,0,0,0) 62%),radial-gradient(360px 300px at 18% 16%,rgba(255,255,255,.16),rgba(0,0,0,0) 68%),linear-gradient(165deg,#1a1028 0%,#0c0715 52%,#1d0f2a 100%)'
+      : 'background:linear-gradient(160deg,' + g[0] + ' 0%,#100a1a 55%,' + g[1] + ' 140%)';
+    $('#modalRoot').innerHTML =
+      '<div class="modal-back" id="phoneBackdrop"><div class="modal tall phone-modal">' +
+      '<div class="phone iphone17">' +
+      '<div class="phone-screen' + (!app ? ' ios-home-screen' : '') + '" style="' + wallpaper + '">' +
+      '<div class="phone-status"><span>' + fmtTime(Date.now()) + '</span><span class="ps-island"></span><span class="ps-right">' + phoneStatusIcons() + '</span></div>' +
+      (!app ? closeBtn : '<div class="phone-title"><button class="pback" id="pbackBtn">‹ ' + esc(t('phone.back')) + '</button>' +
+        '<span class="pname">' + esc(title) + '</span>' + closeBtn + '</div>') +
+      '<div id="phoneBody"' + (!app ? ' class="ios-body"' : '') + '>' + body + '</div>' +
+      '<div class="phone-homebar"></div>' +
+      '</div></div></div></div>';
+
+    $('#phoneClose').onclick = closePhone;
+    $('#phoneBackdrop').addEventListener('mousedown', function (e) { if (e.target === this) closePhone(); });
+    var pb = $('#pbackBtn');
+    if (pb) pb.onclick = function () { phoneBack(ph); };
+    var cancel = $('#phoneCancel');
+    if (cancel) cancel.onclick = function () { if (ph.token) ph.token.cancelled = true; };
+
+    if (!app) {
+      $$('#phoneApps .app-ico').forEach(function (b) {
+        b.onclick = function () {
+          ph.app = b.getAttribute('data-app');
+          ph.thread = null; ph.post = null; ph.postImage = null; ph.yt = null; ph.ch = null; ph.results = null; ph.status = '';
+          renderPhone();
+        };
+      });
+    } else if (app === 'gallery') {
+      $('#phoneGallery').addEventListener('click', function (e) {
+        var pg = e.target.closest('.pg');
+        if (pg) { var src = pg.getAttribute('data-full'); if (src) showLightbox(src); }
+      });
+      $('#phoneGen').onclick = function () {
+        var poses = window.HOLLY_POSES || [];
+        var pose = poses[Math.floor(Math.random() * poses.length)];
+        var prompt = explicitPrompt(c, pose ? pose.prompt : 'nude selfie looking at the camera, full body');
+        phoneGen(c, prompt, false);
+      };
+    } else if (app === 'gps') {
+      $$('[data-gps]').forEach(function (el) {
+        el.onclick = function () {
+          var idx = parseInt(el.getAttribute('data-gps'), 10) || 0;
+          ph.gpsSel = ph.gpsSel === idx ? null : idx;
+          renderPhone();
+        };
+      });
+    } else if (app === 'music') {
+      $$('[data-song]').forEach(function (el) {
+        el.onclick = function () {
+          var idx = parseInt(el.getAttribute('data-song'), 10) || 0;
+          if (ph.playing && ph.playing.kind === 'song' && ph.playing.idx === idx) {
+            ph.playing.playing = !ph.playing.playing;
+          } else {
+            ph.playing = { kind: 'song', idx: idx, playing: true };
+          }
+          ph.songOpen = idx;
+          renderPhone();
+        };
+      });
+      $$('[data-fav]').forEach(function (el) {
+        el.onclick = function () {
+          var idx = parseInt(el.getAttribute('data-fav'), 10) || 0;
+          if (ph.playing && ph.playing.kind === 'fav' && ph.playing.idx === idx) {
+            ph.playing.playing = !ph.playing.playing;
+          } else {
+            ph.playing = { kind: 'fav', idx: idx, playing: true };
+          }
+          ph.songOpen = null;
+          renderPhone();
+        };
+      });
+      var mpT = $('#mpToggle');
+      if (mpT) mpT.onclick = function () { if (ph.playing) { ph.playing.playing = !ph.playing.playing; renderPhone(); } };
+      var sGen = $('#songGen');
+      if (sGen) sGen.onclick = function () { composeSong(c); };
+    } else if (app === 'whatsapp') {
+      $$('.wa-row[data-thread]').forEach(function (row) {
+        row.onclick = function () { ph.thread = parseInt(row.getAttribute('data-thread'), 10) || 0; renderPhone(); };
+      });
+    } else if (app === 'google') {
+      var doSearch = function () {
+        var q = ($('#gqIn') && $('#gqIn').value || '').trim();
+        if (!q) { toast(t('phone.no_queries')); return; }
+        ph.q = q;
+        ph.results = googleFor(d, q);
+        renderPhone();
+      };
+      $('#gqGo').onclick = doSearch;
+      $('#gqIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doSearch(); } });
+      $$('.gq').forEach(function (row) {
+        row.onclick = function () { ph.q = row.getAttribute('data-q') || ''; ph.results = googleFor(d, ph.q); renderPhone(); };
+      });
+      var reset = $('#gqReset');
+      if (reset) reset.onclick = function () { ph.results = null; renderPhone(); };
+    } else if (app === 'instagram') {
+      $$('.ip').forEach(function (el) {
+        el.onclick = function () { ph.post = parseInt(el.getAttribute('data-post'), 10) || 0; ph.postImage = null; ph.status = ''; renderPhone(); };
+      });
+      var igGen = $('#igGen');
+      if (igGen) igGen.onclick = function () {
+        var post = d.posts[ph.post];
+        if (!post) return;
+        phoneGen(c, explicitPrompt(c, 'nude selfie looking at the camera, ' + post.caption), true);
+      };
+    } else if (app === 'youtube') {
+      $$('.yt-row').forEach(function (row) {
+        row.onclick = function () { ph.yt = parseInt(row.getAttribute('data-yt'), 10) || 0; renderPhone(); };
+      });
+    } else if (app === 'chrome') {
+      $$('.ch-row').forEach(function (row) {
+        row.onclick = function () { ph.ch = parseInt(row.getAttribute('data-ch'), 10) || 0; renderPhone(); };
+      });
+      var chOpen = $('#chOpen');
+      if (chOpen) chOpen.onclick = function () {
+        var cp = (d.chrome || [])[ph.ch];
+        if (!cp) return;
+        if (window.HollyNative && typeof window.HollyNative.openUrl === 'function') window.HollyNative.openUrl(cp.url);
+        else toast(cp.url);
+      };
+    }
+  }
+
+  // ---------- avatar picker (create screen) ----------
+  function updateAvatarPreview(src) {
+    var box = $('#cAvatarPrev');
+    if (!box) return;
+    src = (src != null ? src : state.createAvatar) || '';
+    if (src) {
+      box.innerHTML = '<img src="' + esc(src) + '" alt="" onerror="this.parentNode.innerHTML=\'<span>' + esc(t('create.no_photo')) + '</span>\'">';
+    } else {
+      box.innerHTML = '<span>' + esc(t('create.no_photo')) + '</span>';
+    }
+  }
+  function openGalleryPicker() {
+    var imgs = (state.gallery || []).map(function (g) { return g.dataUrl; }).filter(Boolean);
+    if (!imgs.length) { toast(t('create.pick_none')); return; }
+    openModal(
+      '<h3>' + esc(t('create.pick_title')) + '</h3>' +
+      '<p>' + esc(t('create.avatar_hint')) + '</p>' +
+      '<div class="phone-app-gallery" id="pickGrid">' + imgs.map(function (src, i) {
+        return '<div class="pg" data-idx="' + i + '"><img src="' + src + '" alt=""></div>';
+      }).join('') + '</div>' +
+      '<div class="modal-actions"><button class="btn outline" id="pickCancel">' + esc(t('confirm.cancel')) + '</button></div>'
+    );
+    $('#pickCancel').onclick = closeModal;
+    $$('#pickGrid .pg').forEach(function (el) {
+      el.onclick = function () {
+        var idx = parseInt(el.getAttribute('data-idx'), 10) || 0;
+        state.createAvatar = imgs[idx];
+        var urlIn = $('#cAvatar'); if (urlIn) urlIn.value = '';
+        updateAvatarPreview(state.createAvatar);
+        closeModal();
+      };
+    });
+  }
+  function readImageFile(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var raw = String(reader.result || '');
+      try {
+        var img = new Image();
+        img.onload = function () {
+          try {
+            var maxW = 640, maxH = 854;
+            var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+            var sc = Math.min(1, maxW / w, maxH / h);
+            var cv = document.createElement('canvas');
+            cv.width = Math.max(1, Math.round(w * sc));
+            cv.height = Math.max(1, Math.round(h * sc));
+            cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+            state.createAvatar = cv.toDataURL('image/jpeg', 0.82);
+          } catch (e) { state.createAvatar = raw; }
+          updateAvatarPreview(state.createAvatar);
+        };
+        img.onerror = function () { state.createAvatar = raw; updateAvatarPreview(state.createAvatar); };
+        img.src = raw;
+      } catch (e) { state.createAvatar = raw; updateAvatarPreview(state.createAvatar); }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ---------- events ----------
+  function bindEvents() {
+    // age gate
+    $('#ageEnter').onclick = function () { S.ageOk = true; saveSettings(); enterApp(); };
+    $('#ageLeave').onclick = function () {
+      $('#leaving').classList.remove('hidden');
+      setTimeout(function () {
+        if (window.HollyNative && window.HollyNative.finishApp) { try { window.HollyNative.finishApp(); } catch (e) {} }
+      }, 1800);
+    };
+    $$('.lang-btn').forEach(function (b) {
+      b.onclick = function () { changeLang(b.getAttribute('data-setlang')); };
+    });
+
+    // bottom nav
+    $$('.nav-btn').forEach(function (b) {
+      b.onclick = function () { showScreen(b.getAttribute('data-tab')); };
+    });
+
+    // home
+    $('#homeCreate').onclick = function () { openCreate('home'); };
+    $('#search').addEventListener('input', function (e) { state.search = e.target.value || ''; renderHome(); });
+    $('#chips').addEventListener('click', function (e) {
+      var chip = e.target.closest('.chip');
+      if (!chip) return;
+      state.filterTag = chip.getAttribute('data-tag') || 'all';
+      renderChips();
+      renderHome();
+    });
+    $('#homeGrid').addEventListener('click', function (e) {
+      var card = e.target.closest('.card');
+      if (card) openChat(card.getAttribute('data-char'));
+    });
+
+    // moments feed
+    var mf = $('#momentsFeed');
+    if (mf) mf.addEventListener('click', function (e) {
+      var like = e.target.closest('[data-mlike]');
+      if (like) {
+        e.stopPropagation();
+        var key = like.getAttribute('data-mlike');
+        if (likes[key]) delete likes[key]; else likes[key] = 1;
+        writeJSON(LS_LIKES, likes);
+        renderMoments();
+        return;
+      }
+      var target = e.target.closest('[data-mopen]') || e.target.closest('[data-mchar]');
+      if (target) {
+        var id = target.getAttribute('data-mopen') || target.getAttribute('data-mchar');
+        if (id) openChat(id);
+      }
+    });
+
+    // chats list
+    $('#chatsList').addEventListener('click', function (e) {
+      var del = e.target.closest('[data-delchat]');
+      if (del) {
+        e.stopPropagation();
+        var id = del.getAttribute('data-delchat');
+        var c = getChar(id);
+        confirmModal(t('chat.delete.title'), t('chat.delete.text', { name: c ? c.name : '?' }), t('confirm.delete'), true, function () {
+          delete sessions[id];
+          saveChats();
+          renderChatsList();
+          toast(t('toast.chat_deleted'));
+        });
+        return;
+      }
+      var row = e.target.closest('[data-open]');
+      if (row) openChat(row.getAttribute('data-open'));
+    });
+
+    // chat screen
+    $('#chatBack').onclick = function () { showScreen('chats'); };
+    $('#chatMenu').onclick = function () {
+      var c = getChar(state.activeId);
+      if (!c) return;
+      openChatMenu(c);
+    };
+    $('#sendBtn').onclick = sendMessage;
+    if ($('#chatContinue')) $('#chatContinue').onclick = continueReply;
+    if ($('#chatPhoto')) $('#chatPhoto').onclick = function () {
+      var fi = $('#chatPhotoFile');
+      if (fi) fi.click();
+    };
+    if ($('#chatPhotoFile')) $('#chatPhotoFile').addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (f) readChatPhoto(f);
+      e.target.value = '';
+    });
+    if ($('#photoClear')) $('#photoClear').onclick = function () { clearPendingPhoto(); };
+    if ($('#setVoiceNatural')) $('#setVoiceNatural').addEventListener('change', function (e) {
+      S.voiceNatural = !!e.target.checked;
+      saveSettings();
+      fillSettingsUI();
+    });
+    $('#msgInput').addEventListener('input', function (e) { autoGrow(e.target); });
+    $('#msgInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+    });
+    $('#chatImagine').onclick = function () {
+      var c = getChar(state.activeId);
+      if (c) openPoseModal(c);
+    };
+    var qc = $('#quickChips');
+    if (qc) qc.addEventListener('click', function (e) {
+      var b = e.target.closest('.qchip');
+      if (!b || state.replying) return;
+      var inp = $('#msgInput');
+      if (!inp) return;
+      inp.value = b.getAttribute('data-quick') || '';
+      autoGrow(inp);
+      sendMessage();
+    });
+    $('#chatAvatar').onclick = function () {
+      var c = getChar(state.activeId);
+      if (c) openProfile(c.id);
+    };
+    $('#chatId').addEventListener('click', function (e) {
+      if (e.target.closest('#chatAvatar')) return;
+      var c = getChar(state.activeId);
+      if (c) openProfile(c.id);
+    });
+    $('#messages').addEventListener('click', function (e) {
+      var img = e.target.closest('.msg-img');
+      if (img) {
+        var src = img.getAttribute('data-full') || img.getAttribute('src');
+        if (src && src.indexOf('data:image') === 0) showLightbox(src);
+      }
+    });
+
+    // create screen
+    $('#createBack').onclick = function () { showScreen(state.createFrom || 'home'); };
+    $('#meCreate').onclick = function () { openCreate('me'); };
+    $('#cTagLib').addEventListener('click', function (e) {
+      var chip = e.target.closest('[data-tagchip]');
+      if (chip) toggleTagChip(chip.getAttribute('data-tagchip'));
+    });
+    $('#cTags').addEventListener('input', function () { renderTagLib(); });
+    $('#cAccents').addEventListener('click', function (e) {
+      var b = e.target.closest('.acc');
+      if (!b) return;
+      state.pickingAccent = parseInt(b.getAttribute('data-acc'), 10) || 0;
+      renderAccents();
+    });
+    $('#createSave').onclick = createCharacter;
+    $('#cPickGallery').onclick = openGalleryPicker;
+    $('#cPickDevice').onclick = function () { var f = $('#cFile'); if (f) f.click(); };
+    $('#cFile').addEventListener('change', function (e) {
+      var file = e.target.files && e.target.files[0];
+      if (file) readImageFile(file);
+      e.target.value = '';
+    });
+    $('#cAvatar').addEventListener('input', function (e) {
+      state.createAvatar = '';
+      updateAvatarPreview((e.target.value || '').trim());
+    });
+
+    // imagine
+    $('#imgGo').onclick = imagineNow;
+    $('#imgChips').addEventListener('click', function (e) {
+      var chip = e.target.closest('.chip');
+      if (!chip) return;
+      var ta = $('#imgPrompt');
+      ta.value = chip.getAttribute('data-prompt') || '';
+      ta.focus();
+    });
+    $('#imgSize').addEventListener('change', function (e) { S.imgSize = e.target.value; saveSettings(); });
+    $('#imgModel').addEventListener('change', function (e) {
+      if (S.imgProvider === 'horde') { S.hordeImgModel = e.target.value; saveSettings(); fillSettingsUI(); }
+      else { S.imgModel = e.target.value; saveSettings(); }
+    });
+    $('#imgResult').addEventListener('click', function (e) {
+      if (e.target && e.target.tagName === 'IMG') showLightbox(e.target.getAttribute('data-full') || e.target.src);
+    });
+    $('#imgGallery').addEventListener('click', function (e) {
+      if (e.target && e.target.tagName === 'IMG') showLightbox(e.target.getAttribute('data-full') || e.target.src);
+    });
+
+    // me/settings
+    $('#setUserName').addEventListener('input', function (e) { S.userName = e.target.value; saveSettings(); renderAccountUI(); });
+    $('#setLang').addEventListener('change', function (e) { changeLang(e.target.value); });
+    $$('#langSeg [data-seglang]').forEach(function (b) {
+      b.onclick = function () { changeLang(b.getAttribute('data-seglang')); };
+    });
+    if ($('#accountActionBtn')) $('#accountActionBtn').onclick = openAccountModal;
+    if ($('#userPhotoBtn')) $('#userPhotoBtn').onclick = openPhotoModal;
+    if ($('#userPhotoFile')) $('#userPhotoFile').addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (f) readUserPhotoFile(f);
+      e.target.value = '';
+    });
+    if ($('#setOtaUrl')) $('#setOtaUrl').addEventListener('change', function (e) { S.otaUrl = String(e.target.value || '').trim(); saveSettings(); });
+    if ($('#otaCheckBtn')) $('#otaCheckBtn').onclick = function () {
+      var u = $('#setOtaUrl');
+      if (u) { S.otaUrl = String(u.value || '').trim(); saveSettings(); }
+      otaCheck(true);
+    };
+    $('#setTextProvider').addEventListener('change', function (e) { S.textProvider = e.target.value; saveSettings(); syncProviderFields(); });
+    $('#setPollModel').addEventListener('input', function (e) { S.pollModel = e.target.value.trim(); saveSettings(); });
+    $('#setHordeTextModel').addEventListener('input', function (e) { S.hordeTextModel = e.target.value.trim(); saveSettings(); });
+    $('#setCustomBase').addEventListener('input', function (e) { S.customBase = e.target.value.trim(); saveSettings(); });
+    $('#setCustomKey').addEventListener('input', function (e) { S.customKey = e.target.value.trim(); saveSettings(); });
+    $('#setCustomModel').addEventListener('input', function (e) { S.customModel = e.target.value.trim(); saveSettings(); });
+    $('#setImgProvider').addEventListener('change', function (e) {
+      S.imgProvider = e.target.value;
+      saveSettings();
+      syncProviderFields();
+      populateImgModels();
+    });
+    $('#setHordeImgModel').addEventListener('change', function (e) {
+      S.hordeImgModel = e.target.value;
+      saveSettings();
+      populateImgModels();
+    });
+    $('#myChars').addEventListener('click', function (e) {
+      var del = e.target.closest('[data-delchar]');
+      if (del) {
+        e.stopPropagation();
+        var id = del.getAttribute('data-delchar');
+        var c = getChar(id);
+        confirmModal(t('chat.delete.title').replace('?', '') + ': ' + (c ? c.name : '?'), t('me.mychars') + ': ' + (c ? c.name : ''), t('confirm.delete'), true, function () {
+          customChars = customChars.filter(function (x) { return x.id !== id; });
+          saveCustomChars();
+          delete sessions[id];
+          saveChats();
+          refreshChars();
+          renderMyChars();
+          renderHome();
+          renderChatsList();
+          renderChips();
+          toast(t('toast.char_deleted'));
+        });
+        return;
+      }
+      var row = e.target.closest('[data-open]');
+      if (row) openChat(row.getAttribute('data-open'));
+    });
+    $('#clearChats').onclick = function () {
+      confirmModal(t('confirm.clear_all') + '?', t('chat.clear.text', { name: t('me.mychars') }), t('confirm.clear_all'), true, function () {
+        sessions = {};
+        saveChats();
+        renderChatsList();
+        toast(t('toast.chats_cleared'));
+      });
+    };
+    $('#resetAll').onclick = function () {
+      confirmModal(t('me.reset') + '?', t('me.about'), t('confirm.reset'), true, function () {
+        try {
+          localStorage.removeItem(LS_SETTINGS);
+          localStorage.removeItem(LS_CHATS);
+          localStorage.removeItem(LS_SESSIONS);
+          localStorage.removeItem(LS_LIKES);
+          localStorage.removeItem(LS_CUSTOM);
+        } catch (e) {}
+        location.reload();
+      });
+    };
+    $('#leaveApp').onclick = function () {
+      if (window.HollyNative && window.HollyNative.finishApp) { try { window.HollyNative.finishApp(); } catch (e) {} }
+    };
+
+    // lightbox
+    $('#lightboxClose').onclick = hideLightbox;
+    $('#lightbox').addEventListener('click', function (e) { if (e.target.id === 'lightbox') hideLightbox(); });
+  }
+
+  // ---------- back button hook ----------
+  window.hollyBack = function () {
+    if (ota.popupOpen) { otaLater(); return; }
+    if ($('#modalRoot').innerHTML) { state.phone = null; closeModal(); return; }
+    if (!$('#lightbox').classList.contains('hidden')) { hideLightbox(); return; }
+    if (state.screen === 'chat' || state.screen === 'create') {
+      showScreen(state.screen === 'chat' ? 'chats' : (state.createFrom || 'home'));
+      return;
+    }
+    if (state.screen !== 'home') { showScreen('home'); return; }
+    if (window.HollyNative && window.HollyNative.finishApp) {
+      try { window.HollyNative.finishApp(); } catch (e) {}
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();

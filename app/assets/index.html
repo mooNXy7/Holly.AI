@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0712">
+<title>Holly.Ai</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <!-- Splash screen -->
+  <div id="splash" class="splash">
+    <div class="splash-inner">
+      <div class="splash-glow"></div>
+      <img class="splash-logo" src="img/logo.png" alt="Holly.Ai">
+      <div class="splash-name">Holly<span>.Ai</span></div>
+      <div class="splash-sub" data-i18n="splash.sub">Companhias de IA sem filtro</div>
+      <div class="splash-bar"><i></i></div>
+    </div>
+  </div>
+
+  <!-- Age gate -->
+  <section id="ageGate" class="age-gate hidden">
+    <div class="age-card">
+      <div class="age-logo"><img src="img/logo.png" alt="Holly.Ai"></div>
+      <h1>Holly<span>.Ai</span></h1>
+      <p class="age-sub" data-i18n="age.sub">Companhias de IA sem filtro, histórias e arte</p>
+      <div class="age-badge">18+</div>
+      <p class="age-text" data-i18n="age.text">Este app é apenas para adultos. Tudo aqui é ficcional e gerado por IA. Todos os personagens são adultos (18 anos ou mais). Conversas explícitas e geração de imagens sexuais (+18) vêm ativadas por padrão.</p>
+      <button class="btn primary block" id="ageEnter" data-i18n="age.enter">Tenho 18 anos ou mais — Entrar</button>
+      <button class="btn ghost block" id="ageLeave" data-i18n="age.leave">Tenho menos de 18 — Sair</button>
+      <div class="age-langs">
+        <button class="lang-btn" data-setlang="pt">Português</button>
+        <button class="lang-btn" data-setlang="en">English</button>
+        <button class="lang-btn" data-setlang="es">Español</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main -->
+  <div id="shell" class="hidden">
+    <main id="screens">
+      <!-- HOME -->
+      <section id="screen-home" class="screen active">
+        <header class="island-head" id="homeHead">
+          <div class="island-top">
+            <div class="island-brand">
+              <img class="island-logo" src="img/logo.png" alt="">
+              <div class="island-name">Holly<span>.Ai</span></div>
+            </div>
+            <span class="island-tag">18+ · AI</span>
+            <button class="island-add" id="homeCreate" title="Criar personagem" data-i18n-title="home.create_title" aria-label="Criar personagem">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </div>
+          <div class="island-search">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>
+            <input id="search" class="search" type="search" placeholder="Buscar personagens, fetiches, tags…" data-i18n-ph="home.search_ph" autocomplete="off">
+          </div>
+          <div class="brand-sub island-sub" id="homeSub">O que vamos fazer hoje à noite?</div>
+        </header>
+        <div id="chips" class="chips"></div>
+        <div id="homeGrid" class="grid"></div>
+        <div class="bottom-pad"></div>
+      </section>
+
+      <!-- MOMENTS -->
+      <section id="screen-moments" class="screen">
+        <header class="top">
+          <div><div class="brand" data-i18n="moments.title">Moments</div><div class="brand-sub" data-i18n="moments.sub">Posts +18 dos personagens</div></div>
+          <span class="pill nsfw" data-i18n="imagine.nsfw">NSFW ON</span>
+        </header>
+        <div id="momentsFeed" class="moments-feed"></div>
+        <div class="bottom-pad"></div>
+      </section>
+
+      <!-- CHATS -->
+      <section id="screen-chats" class="screen">
+        <header class="top"><div><div class="brand" data-i18n="chats.title">Conversas</div><div class="brand-sub" id="chatsSub" data-i18n="chats.sub_default">Suas conversas</div></div></header>
+        <div id="chatsList" class="chats-list"></div>
+        <div class="bottom-pad"></div>
+      </section>
+
+      <!-- IMAGINE -->
+      <section id="screen-imagine" class="screen">
+        <header class="top"><div><div class="brand" data-i18n="imagine.title">Imaginar</div><div class="brand-sub" data-i18n="imagine.sub">Estúdio de arte +18 sem censura</div></div><span class="pill nsfw" data-i18n="imagine.nsfw">NSFW ON</span></header>
+        <div class="imagine-box">
+          <textarea id="imgPrompt" class="textarea" rows="3" placeholder="Descreva a imagem — pessoas, pose, roupa, iluminação, clima…" data-i18n-ph="imagine.prompt_ph"></textarea>
+          <div id="imgChips" class="chips small"></div>
+          <div class="row two">
+            <div class="field"><label data-i18n="imagine.model">Modelo</label><select id="imgModel"></select></div>
+            <div class="field"><label data-i18n="imagine.size">Tamanho</label>
+              <select id="imgSize">
+                <option value="512x768">Retrato · 512×768</option>
+                <option value="512x512">Quadrado · 512×512</option>
+                <option value="768x512">Paisagem · 768×512</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn primary block" id="imgGo" data-i18n="imagine.generate">Gerar imagem</button>
+          <div id="imgStatus" class="img-status hidden"></div>
+        </div>
+        <div id="imgResult" class="img-result hidden"></div>
+        <div id="imgGallery" class="gallery"></div>
+        <div class="bottom-pad"></div>
+      </section>
+
+      <!-- ME / SETTINGS -->
+      <section id="screen-me" class="screen settings-screen">
+        <header class="top"><div><div class="brand" data-i18n="me.title">Eu</div><div class="brand-sub" data-i18n="me.sub">Perfil, idioma, cérebro e estúdio</div></div></header>
+
+        <!-- profile hero -->
+        <div class="profile-hero" id="profileHero">
+          <div class="user-avatar" id="userAvatar"><span id="userAvatarLetter">V</span></div>
+          <div class="profile-hero-main">
+            <div class="profile-hero-name" id="userHeroName" data-i18n="account.guest">Visitante</div>
+            <div class="profile-hero-mail" id="userHeroMail" data-i18n="account.local_guest">Conta local · só neste aparelho</div>
+            <div class="profile-hero-actions">
+              <button class="mini-btn" id="userPhotoBtn" type="button">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h3l1.6-2.4h6.8L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg>
+                <span data-i18n="account.photo">Foto</span>
+              </button>
+              <button class="mini-btn accent" id="accountActionBtn" type="button" data-i18n="account.login">Entrar</button>
+            </div>
+          </div>
+        </div>
+        <input id="userPhotoFile" type="file" accept="image/*" class="hidden">
+
+        <!-- language -->
+        <div class="panel lang-panel">
+          <div class="panel-title"><span class="pt-ico">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9s-1.3 6.3-3.9 9c-2.6-2.7-3.9-5.7-3.9-9S9.4 5.7 12 3z"/></svg>
+          </span><span data-i18n="me.lang_label">Idioma do app</span></div>
+          <div class="lang-seg" id="langSeg">
+            <button type="button" data-seglang="pt">Português</button>
+            <button type="button" data-seglang="en">English</button>
+            <button type="button" data-seglang="es">Español</button>
+          </div>
+          <select id="setLang" class="hidden" aria-hidden="true">
+            <option value="pt">Português (Brasil)</option>
+            <option value="en">English</option>
+            <option value="es">Español</option>
+          </select>
+          <p class="hint" data-i18n="me.lang_hint">Muda toda a interface. Os personagens respondem no idioma em que você escrever.</p>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title"><span class="pt-ico">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.4 8-6.4s8 2.4 8 6.4"/></svg>
+          </span><span data-i18n="me.profile">Seu perfil</span></div>
+          <div class="field"><label data-i18n="me.name_label">Nome que os personagens te chamam</label><input id="setUserName" class="input" type="text" placeholder="Você" maxlength="30"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title"><span class="pt-ico">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3a7 7 0 0 0-4 12.7V19h8v-3.3A7 7 0 0 0 12 3z"/><path d="M9.5 22h5"/></svg>
+          </span><span data-i18n="me.brain">Cérebro do chat</span></div>
+          <div class="field"><label data-i18n="me.provider">Provedor</label>
+            <select id="setTextProvider">
+              <option value="pollinations">Pollinations (grátis, sem chave, rápido)</option>
+              <option value="horde">AI Horde texto (grátis, fila lenta)</option>
+              <option value="custom">API personalizada compatível com OpenAI</option>
+            </select>
+          </div>
+          <div id="provPollinations" class="prov-fields">
+            <div class="field"><label data-i18n="me.model">Modelo</label>
+              <input id="setPollModel" class="input" list="pollModels" placeholder="openai-fast">
+              <datalist id="pollModels"><option value="openai-fast"><option value="openai"><option value="gpt-6-luna-classic"><option value="mistral"></datalist>
+            </div>
+            <p class="hint" data-i18n="me.poll_hint">O plano grátis sem chave libera cerca de 1 resposta a cada 45 segundos por rede. Se aparecer "esfriando", aguarde ou use uma API personalizada abaixo. Respostas chegam em streaming (ao vivo).</p>
+          </div>
+          <div id="provHorde" class="prov-fields hidden">
+            <div class="field"><label data-i18n="me.horde_model">Modelo de texto do Horde</label><input id="setHordeTextModel" class="input" list="hordeTextModels" placeholder="koboldcpp/gemma-4-31B-it-heretic">
+              <datalist id="hordeTextModels"><option value="koboldcpp/gemma-4-31B-it-heretic"><option value="koboldcpp/RPBizkit-Gemma4-v2-26B-A4B"><option value="koboldcpp/Qwen3.5-4B"><option value="koboldcpp/Llama-3.2-3B-Instruct"></datalist>
+            </div>
+            <p class="hint" data-i18n="me.horde_hint">Workers da comunidade, chave anônima. A fila pode levar alguns minutos.</p>
+          </div>
+          <div id="provCustom" class="prov-fields hidden">
+            <div class="field"><label data-i18n="me.custom_base">Base URL</label><input id="setCustomBase" class="input" type="url" placeholder="https://openrouter.ai/api/v1"></div>
+            <div class="field"><label data-i18n="me.custom_key">Chave da API</label><input id="setCustomKey" class="input" type="password" placeholder="sk-…"></div>
+            <div class="field"><label data-i18n="me.custom_model">Modelo</label><input id="setCustomModel" class="input" type="text" placeholder="id do modelo"></div>
+            <p class="hint" data-i18n="me.custom_hint">Qualquer endpoint OpenAI-style <code>/chat/completions</code>. Pode apontar para um modelo local sem censura.</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title"><span class="pt-ico">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>
+          </span><span data-i18n="me.voice">Voz dos personagens</span></div>
+          <label class="check-row"><input type="checkbox" id="setVoiceNatural" checked><span data-i18n="voice.natural">Voz natural (online)</span></label>
+          <p class="hint" id="voiceHint" data-i18n="voice.natural_hint">Usa vozes neurais por personagem. Se a internet falhar, cai automaticamente na voz do aparelho.</p>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title"><span class="pt-ico">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-8 8"/></svg>
+          </span><span data-i18n="me.studio">Estúdio de imagens</span></div>
+          <div class="field"><label data-i18n="me.provider">Provedor</label>
+            <select id="setImgProvider">
+              <option value="pollinations">Pollinations imagem (rápido, grátis)</option>
+              <option value="horde">AI Horde modelos NSFW (fila lenta, sem censura)</option>
+            </select>
+          </div>
+          <div id="hordeImgFields" class="prov-fields hidden">
+            <div class="field"><label data-i18n="me.horde_img_model">Modelo de imagem do Horde</label>
+              <select id="setHordeImgModel"></select>
+            </div>
+            <p class="hint" data-i18n="me.horde_img_hint">A fila anônima pode levar vários minutos nos modelos populares. O app mostra sua posição e permite cancelar.</p>
+          </div>
+          <p class="hint" data-i18n="me.poll_img_hint">Pollinations grátis libera 1 imagem a cada 45 s por rede. O app espera e tenta de novo automaticamente mostrando a contagem.</p>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title"><span class="pt-ico">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.4l6.1-.8z"/></svg>
+          </span><span data-i18n="me.mychars">Meus personagens</span></div>
+          <div id="myChars" class="my-chars"></div>
+          <button class="btn outline block" id="meCreate" data-i18n="me.create_btn">+ Criar personagem</button>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title"><span class="pt-ico">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M4 18h16"/></svg>
+          </span><span data-i18n="me.ota">Atualizações</span></div>
+          <p class="hint" data-i18n="me.ota_hint">O app baixa e instala novas versões sozinho, sem precisar reinstalar. Quando sair uma versão nova, um aviso aparece com Atualizar e Depois.</p>
+          <div class="field"><label data-i18n="me.ota_url_label">Endereço do update.json</label><input id="setOtaUrl" class="input" type="url" placeholder="https://seu-dominio/holly/update.json" autocomplete="off" spellcheck="false"></div>
+          <div class="ota-current" id="otaCurrent"></div>
+          <button class="btn outline block" id="otaCheckBtn" data-i18n="me.ota_check">Verificar atualização</button>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title"><span class="pt-ico">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/></svg>
+          </span><span data-i18n="me.data">Dados</span></div>
+          <button class="btn outline block" id="clearChats" data-i18n="me.clear_chats">Apagar todas as conversas</button>
+          <button class="btn outline block" id="resetAll" data-i18n="me.reset">Resetar dados do app</button>
+        </div>
+
+        <div class="about">
+          <div class="brand small">Holly<span>.Ai</span></div>
+          <p data-i18n="me.about">v5.4.0 · Só para +18 · Todos os personagens são adultos fictícios. Conversas e imagens são geradas por serviços de IA de terceiros e ficam salvas apenas no seu aparelho.</p>
+          <button class="btn ghost block" id="leaveApp" data-i18n="me.leave">Sair do Holly.Ai</button>
+        </div>
+        <div class="bottom-pad"></div>
+      </section>
+
+      <!-- CHAT -->
+      <section id="screen-chat" class="screen chat-screen">
+        <div class="chat-bg" id="chatBg"></div>
+        <header class="chat-top">
+          <button class="round-btn ghost" id="chatBack" title="Voltar" data-i18n-title="chat.back">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <div class="chat-id" id="chatId" title="Abrir perfil e celular">
+            <div class="avatar sm" id="chatAvatar" title="Perfil e celular"></div>
+            <div class="chat-id-text">
+              <div class="chat-name" id="chatName"></div>
+              <div class="chat-status" id="chatStatus" data-i18n="chat.status">adulto · online</div>
+            </div>
+          </div>
+          <button class="round-btn ghost" id="chatMenu" title="Mais" data-i18n-title="chat.more">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+          </button>
+        </header>
+        <div id="messages" class="messages"></div>
+        <div id="typing" class="typing hidden"><span></span><span></span><span></span></div>
+        <div id="chatError" class="chat-error hidden"></div>
+        <div id="quickChips" class="quick-chips"></div>
+        <div class="photo-preview hidden" id="photoPreview">
+          <img id="photoPreviewImg" alt="">
+          <span class="photo-preview-label" data-i18n="chat.photo_sent">Foto enviada</span>
+          <button class="photo-preview-x" id="photoClear" title="Remover foto" data-i18n-title="chat.photo_remove">✕</button>
+        </div>
+        <div class="composer">
+          <button class="round-btn ghost" id="chatPhoto" title="Enviar uma foto sua" data-i18n-title="chat.photo_title">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="3.5"/><circle cx="12" cy="12.5" r="3.2"/><path d="M8 5l1.2-1.8h5.6L16 5"/></svg>
+          </button>
+          <input type="file" id="chatPhotoFile" accept="image/*" class="hidden">
+          <button class="round-btn ghost" id="chatImagine" title="Enviar uma imagem gerada" data-i18n-title="chat.img_title">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M18.5 15.5l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z"/></svg>
+          </button>
+          <textarea id="msgInput" class="composer-input" rows="1" placeholder="Diga algo pra ela…" data-i18n-ph="chat.placeholder"></textarea>
+          <button class="round-btn ghost continue-btn" id="chatContinue" title="Continuar a conversa" data-i18n-title="chat.continue_title" aria-label="Continuar">
+            <span class="continue-glyph">&gt;&gt;&gt;</span>
+          </button>
+          <button class="round-btn accent" id="sendBtn" title="Enviar" data-i18n-title="chat.send_title">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-5.5 16-3.2-6.3z"/><path d="M11.3 13.7L20 4"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- CREATE -->
+      <section id="screen-create" class="screen create-screen">
+        <header class="top">
+          <button class="round-btn ghost" id="createBack" title="Voltar" data-i18n-title="chat.back">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <div><div class="brand" id="createTitle" data-i18n="create.title">Criar personagem</div><div class="brand-sub" id="createSub" data-i18n="create.sub">Entre adultos, vale tudo</div></div>
+        </header>
+        <div class="panel">
+          <div class="form-section-title" data-i18n="create.section_identity">Identidade</div>
+          <div class="row two">
+            <div class="field"><label data-i18n="create.name">Nome</label><input id="cName" class="input" maxlength="40" placeholder="ex.: Ivy LaRoux"></div>
+            <div class="field"><label data-i18n="create.age">Idade (18+)</label><input id="cAge" class="input" type="number" min="18" max="99" inputmode="numeric" placeholder="24"></div>
+          </div>
+          <div class="row two">
+            <div class="field"><label data-i18n="create.gender">Gênero</label>
+              <select id="cGender" class="input">
+                <option value="female" data-i18n="create.gender_f">Feminino</option>
+                <option value="male" data-i18n="create.gender_m">Masculino</option>
+              </select>
+            </div>
+            <div class="field"><label data-i18n="create.rel">Relação com você</label>
+              <select id="cRel" class="input">
+                <option value="fwb" data-i18n="create.rel_fwb">Ficante</option>
+                <option value="partner" data-i18n="create.rel_partner">Namorada(o) / Esposa(o)</option>
+                <option value="affair" data-i18n="create.rel_affair">Amante / Casada(o)</option>
+                <option value="ex" data-i18n="create.rel_ex">Ex</option>
+                <option value="work" data-i18n="create.rel_work">Trabalho</option>
+                <option value="creator" data-i18n="create.rel_creator">Criadora de conteúdo</option>
+                <option value="escort" data-i18n="create.rel_escort">Acompanhante</option>
+              </select>
+            </div>
+          </div>
+          <div class="field"><label data-i18n="create.profession">Profissão</label><input id="cProfession" class="input" maxlength="80" placeholder="ex.: enfermeira da noite, advogada, streamer" data-i18n-ph="create.profession_ph"></div>
+          <div class="field"><label data-i18n="create.tagline">Frase de chamada</label><input id="cTagline" class="input" maxlength="120" placeholder="Uma linha que prende a cena"></div>
+        </div>
+        <div class="panel">
+          <div class="form-section-title" data-i18n="create.section_look">Aparência</div>
+          <div class="field"><label data-i18n="create.physical">Características físicas</label><textarea id="cPhysical" class="textarea" rows="3" placeholder="Altura, cabelo, olhos, corpo, tatuagens, estilo, perfume…" data-i18n-ph="create.physical_ph"></textarea></div>
+        </div>
+        <div class="panel">
+          <div class="form-section-title" data-i18n="create.section_soul">Sentimentos e história</div>
+          <div class="field"><label data-i18n="create.feelings">Personalidade e sentimentos</label><textarea id="cFeelings" class="textarea" rows="3" placeholder="Como ela é por dentro, o que sente por você…" data-i18n-ph="create.feelings_ph"></textarea></div>
+          <div class="field"><label data-i18n="create.moments">Momentos juntos</label><textarea id="cMoments" class="textarea" rows="3" placeholder="Histórias de vocês: como se conheceram, primeiras vezes, segredos…" data-i18n-ph="create.moments_ph"></textarea></div>
+          <div class="field"><label data-i18n="create.scenario">Cenário / como se conheceram</label><textarea id="cScenario" class="textarea" rows="2" placeholder="ex.: se conheceram no corredor do hotel…" data-i18n-ph="create.scenario_ph"></textarea></div>
+          <div class="field"><label data-i18n="create.persona">Persona e estilo</label><textarea id="cPersona" class="textarea" rows="5" placeholder="Idade (18+), personalidade, aparência, jeito de falar, o que quer…"></textarea></div>
+        </div>
+        <div class="panel">
+          <div class="form-section-title" data-i18n="create.section_voice">Voz e fala</div>
+          <div class="row two">
+            <div class="field"><label data-i18n="create.voice">Escolha de voz</label>
+              <select id="cVoice" class="input">
+                <option value="auto" data-i18n="voice.auto">Automática (pela personalidade)</option>
+                <option value="sweet" data-i18n="voice.sweet">Doce e delicada</option>
+                <option value="soft" data-i18n="voice.soft">Suave e calma</option>
+                <option value="deep" data-i18n="voice.deep">Grave e marcante</option>
+                <option value="playful" data-i18n="voice.playful">Brincalhona e rápida</option>
+                <option value="sultry" data-i18n="voice.sultry">Sedutora e arrastada</option>
+                <option value="calm" data-i18n="voice.calm">Serena e baixa</option>
+                <option value="energetic" data-i18n="voice.energetic">Energética e animada</option>
+                <option value="cold" data-i18n="voice.cold">Fria e cortante</option>
+                <option value="mature" data-i18n="voice.mature">Madura e firme</option>
+              </select>
+            </div>
+            <div class="field"><label data-i18n="create.theme">Universo / tema</label>
+              <select id="cTheme" class="input">
+                <option value="none" data-i18n="create.theme_none">Realista</option>
+                <option value="romance" data-i18n="create.theme_romance">Romance</option>
+                <option value="mafia" data-i18n="create.theme_mafia">Máfia</option>
+                <option value="vampire" data-i18n="create.theme_vampire">Vampiro</option>
+                <option value="fantasy" data-i18n="create.theme_fantasy">Fantasia</option>
+                <option value="gamer" data-i18n="create.theme_gamer">Gamer / Streamer</option>
+                <option value="billionaire" data-i18n="create.theme_billionaire">Bilionário</option>
+                <option value="toxic" data-i18n="create.theme_toxic">Tóxico / possessivo</option>
+                <option value="wife" data-i18n="create.theme_wife">Casamento</option>
+              </select>
+            </div>
+          </div>
+          <div class="field"><label data-i18n="create.speech">Estilo de fala</label><input id="cSpeech" class="input" maxlength="120" placeholder="ex.: sussurra devagar, responde com ironia…" data-i18n-ph="create.speech_ph"></div>
+          <div class="field"><label data-i18n="create.greeting">Primeira mensagem</label><textarea id="cGreeting" class="textarea" rows="3" placeholder="O que ela diz quando você chega…"></textarea></div>
+        </div>
+        <div class="panel">
+          <div class="form-section-title" data-i18n="create.tags_lib">Biblioteca de tags</div>
+          <p class="hint" data-i18n="create.tags_lib_hint">Toque nas tags que combinam com o personagem. Elas definem fetiches, clima e o jeito do bot.</p>
+          <div id="cTagLib" class="tag-lib"></div>
+          <div class="field" style="margin-top:10px"><label data-i18n="create.tags">Tags (separadas por vírgula)</label><input id="cTags" class="input" placeholder="Putaria, Nudes, Romance"></div>
+        </div>
+        <div class="panel">
+          <div class="form-section-title" data-i18n="create.section_extras">Extras</div>
+          <div class="field"><label data-i18n="create.emoji">Emoji reserva</label><input id="cEmoji" class="input" maxlength="4" placeholder="🌙"></div>
+          <div class="field">
+            <label data-i18n="create.avatar">Foto do avatar (opcional)</label>
+            <div class="avatar-pick">
+              <div class="avatar-preview" id="cAvatarPrev"><span data-i18n="create.no_photo">sem foto</span></div>
+              <div class="avatar-pick-btns">
+                <button class="btn outline" id="cPickGallery" type="button" data-i18n="create.pick_gallery">Escolher da galeria do app</button>
+                <button class="btn outline" id="cPickDevice" type="button" data-i18n="create.pick_device">Escolher do aparelho</button>
+              </div>
+            </div>
+            <div class="hint" data-i18n="create.avatar_hint">Escolha uma foto da galeria do app, do aparelho, ou cole uma URL.</div>
+            <input id="cAvatar" class="input" type="url" placeholder="https://…" style="margin-top:8px">
+            <input id="cFile" type="file" accept="image/*" class="hidden">
+          </div>
+          <div class="field"><label data-i18n="create.accent">Cor</label>
+            <div id="cAccents" class="accents"></div>
+          </div>
+          <button class="btn primary block" id="createSave" data-i18n="create.save">Criar e começar a conversar</button>
+        </div>
+        <div class="bottom-pad"></div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav dock" id="bottomNav">
+      <button data-tab="home" class="nav-btn active">
+        <span class="nav-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5L12 3.5l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.7 20v-5.2h4.6V20"/></svg></span>
+        <em data-i18n="nav.home">Início</em>
+      </button>
+      <button data-tab="moments" class="nav-btn">
+        <span class="nav-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l1.9 4.8 4.8 1.9-4.8 1.9L12 17l-1.9-4.9L5.3 10.2l4.8-1.9z"/><path d="M18.5 16l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg></span>
+        <em data-i18n="nav.moments">Moments</em>
+      </button>
+      <button data-tab="chats" class="nav-btn">
+        <span class="nav-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H9.5L5 20.5v-4H7a3 3 0 0 1-3-3z"/><path d="M8.5 9h7M8.5 12.2h4.5"/></svg></span>
+        <em data-i18n="nav.chats">Conversas</em>
+      </button>
+      <button data-tab="imagine" class="nav-btn">
+        <span class="nav-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l9.5-9.5M14.5 4.5l5 5M13.2 5.8l5 5M16.5 3l1.3 2.2L20 6.5l-2.2 1.3L16.5 10l-1.3-2.2L13 6.5l2.2-1.3z"/></svg></span>
+        <em data-i18n="nav.imagine">Imaginar</em>
+      </button>
+      <button data-tab="me" class="nav-btn nav-settings">
+        <span class="nav-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span>
+        <em data-i18n="nav.settings">Ajustes</em>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Overlays -->
+  <div id="modalRoot"></div>
+  <div id="otaRoot" class="ota-root hidden" aria-live="polite"></div>
+  <div id="lightbox" class="lightbox hidden"><img id="lightboxImg" alt=""><button id="lightboxClose" class="round-btn ghost lightbox-close">✕</button></div>
+  <div id="toast" class="toast hidden"></div>
+  <div id="leaving" class="leaving hidden"><div><h2>Até mais.</h2><p>Holly.Ai é só para maiores de 18 anos.</p></div></div>
+</div>
+<script src="i18n.js"></script>
+<script src="i18n_v5.js"></script>
+<script src="i18n_v52.js"></script>
+<script src="i18n_v53.js"></script>
+<script src="i18n_v54.js"></script>
+<script src="seed.js"></script>
+<script src="seed_hot.js"></script>
+<script src="seed_hot2.js"></script>
+<script src="seed_more.js"></script>
+<script src="poses.js"></script>
+<script src="chat_extra.js"></script>
+<script src="chat_extra_male.js"></script>
+<script src="phone_data_pt.js"></script>
+<script src="phone_data_en.js"></script>
+<script src="phone_data_es.js"></script>
+<script src="phone_extra_pt.js"></script>
+<script src="phone_extra_en.js"></script>
+<script src="phone_extra_es.js"></script>
+<script src="phone_ig.js"></script>
+<script src="phone_gps.js"></script>
+<script src="phone_music.js"></script>
+<script src="phone.js"></script>
+<script src="ota_config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
