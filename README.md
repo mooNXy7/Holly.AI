@@ -12,7 +12,8 @@ Todos os links abaixo apontam **sempre para a última versão publicada**:
 
 | O quê | URL |
 |---|---|
-| Site oficial | https://moonxy7.github.io/Holly.AI/ |
+| Site oficial (Cloudflare Pages) | https://holly-ai.pages.dev/ |
+| Espelho (GitHub Pages) | https://moonxy7.github.io/Holly.AI/ |
 | Download do APK | https://github.com/mooNXy7/Holly.AI/releases/latest/download/Holly.Ai-latest.apk |
 | Manifesto OTA | https://github.com/mooNXy7/Holly.AI/releases/latest/download/update.json |
 | Releases | https://github.com/mooNXy7/Holly.AI/releases |
@@ -150,13 +151,11 @@ O workflow compila, assina, publica o release e sobe os três assets.
 
 ## Site oficial
 
-O site é estático e vive em `docs/`. Ele já funciona em **GitHub Pages** (branch `main`, pasta `/docs`) e está pronto para **Cloudflare Pages**:
+O site é estático e vive em `docs/`. A publicação principal é o **Cloudflare Pages** em **https://holly-ai.pages.dev/** (projeto `holly-ai`, conectado ao GitHub: Production branch `main`, Framework preset `None`, Build command vazio, Build output directory `docs`). O **GitHub Pages** em https://moonxy7.github.io/Holly.AI/ serve de espelho automático da mesma pasta `/docs`.
 
-1. Cloudflare Dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
-2. Selecione o repositório `Holly.AI`.
-3. Build command: **vazio** · Output directory: **`docs`**.
-4. Salve e faça o deploy (`https://<projeto>.pages.dev`).
-5. Opcional: *Custom domains* → aponte seu domínio.
+- Todo push em `main` redeploya os dois.
+- `docs/_headers` é aplicado pelo Cloudflare Pages (CSP, `X-Frame-Options`, `Permissions-Policy`, `Referrer-Policy`, `nosniff`, cache imutável em `/assets/*`).
+- Para domínio próprio: Cloudflare Dashboard → projeto `holly-ai` → *Custom domains* → adicionar o domínio.
 
 O arquivo `docs/_headers` aplica CSP, `nosniff`, cache de assets e política de referrer no Cloudflare Pages (no GitHub Pages ele é ignorado sem efeito).
 
