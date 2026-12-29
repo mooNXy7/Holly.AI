@@ -236,6 +236,7 @@
             <div class="field"><label data-i18n="me.horde_model">Modelo de texto do Horde</label><input id="setHordeTextModel" class="input" list="hordeTextModels" placeholder="koboldcpp/gemma-4-31B-it-heretic">
               <datalist id="hordeTextModels"><option value="koboldcpp/gemma-4-31B-it-heretic"><option value="koboldcpp/RPBizkit-Gemma4-v2-26B-A4B"><option value="koboldcpp/Qwen3.5-4B"><option value="koboldcpp/Llama-3.2-3B-Instruct"></datalist>
             </div>
+            <div class="field"><label data-i18n="me.horde_key">Chave do AI Horde (opcional)</label><input id="setHordeTextKey" class="input" type="password" placeholder="0000000000"></div>
             <p class="hint" data-i18n="me.horde_hint">Workers da comunidade, chave anônima. A fila pode levar alguns minutos.</p>
           </div>
           <div id="provCustom" class="prov-fields hidden">
@@ -268,6 +269,8 @@
             <div class="field"><label data-i18n="me.horde_img_model">Modelo de imagem do Horde</label>
               <select id="setHordeImgModel"></select>
             </div>
+            <div class="field"><label data-i18n="me.horde_key">Chave do AI Horde (opcional)</label><input id="setHordeImgKey" class="input" type="password" placeholder="0000000000"></div>
+            <p class="hint" data-i18n="me.horde_key_hint">Sem chave, o Horde usa a fila anônima: prioridade mínima e cota compartilhada com todos os anônimos. Crie uma conta grátis em aihorde.net/register e cole a chave aqui — a fila fica só sua e anda mais rápido.</p>
             <p class="hint" data-i18n="me.horde_img_hint">A fila anônima pode levar vários minutos nos modelos populares. O app mostra sua posição e permite cancelar.</p>
           </div>
           <p class="hint" data-i18n="me.poll_img_hint">Pollinations grátis libera 1 imagem a cada 45 s por rede. O app espera e tenta de novo automaticamente mostrando a contagem.</p>
@@ -292,7 +295,7 @@
 
         <div class="about">
           <div class="brand small">Holly<span>.Ai</span></div>
-          <p data-i18n="me.about">v5.4.6 · Só para +18 · Todos os personagens são adultos fictícios. Conversas e imagens ficam salvas apenas no seu aparelho.</p>
+          <p data-i18n="me.about">v5.4.7 · Só para +18 · Todos os personagens são adultos fictícios. Conversas e imagens ficam salvas apenas no seu aparelho.</p>
           <button class="btn ghost block" id="leaveApp" data-i18n="me.leave">Sair do Holly.Ai</button>
         </div>
         <div class="bottom-pad"></div>
@@ -542,6 +545,7 @@
 <script src="i18n_v56.js"></script>
 <script src="i18n_v57.js"></script>
 <script src="i18n_v58.js"></script>
+<script src="i18n_v59.js"></script>
 <script src="seed.js"></script>
 <script src="seed_hot.js"></script>
 <script src="seed_hot2.js"></script>

@@ -22,6 +22,7 @@
     imgProvider: 'pollinations',
     imgModel: 'flux',
     hordeImgModel: 'WAI-NSFW-illustrious-SDXL',
+    hordeApiKey: '',
     imgSize: '512x768',
     userPhoto: '',
     voiceNatural: true,
@@ -33,20 +34,27 @@
   };
 
   var HORDE_IMG_MODELS = [
-    ['WAI-NSFW-illustrious-SDXL', 'WAI-NSFW-illustrious-SDXL · anime realista NSFW'],
-    ['WAI-ANI-NSFW-PONYXL', 'WAI-ANI-NSFW-PONYXL · anime NSFW'],
-    ['Grapefruit Hentai', 'Grapefruit Hentai · hentai'],
-    ['Pony Diffusion XL', 'Pony Diffusion XL · versátil'],
+    ['WAI-NSFW-illustrious-SDXL', 'WAI-NSFW-illustrious-SDXL · anime NSFW (padrão)'],
+    ['Juggernaut XL', 'Juggernaut XL · fotorrealista'],
+    ['AbsoluteReality', 'AbsoluteReality · fotorrealista'],
+    ['Deliberate', 'Deliberate · realista versátil'],
+    ['Project Unreal Engine 5', 'Project Unreal Engine 5 · realista'],
     ['CyberRealistic Pony', 'CyberRealistic Pony · realista'],
     ['Realistic Vision', 'Realistic Vision · foto realista'],
-    ['Juggernaut XL', 'Juggernaut XL · fotorrealista'],
-    ['AlbedoBase XL (SDXL)', 'AlbedoBase XL · fila rápida'],
+    ['AlbedoBase XL (SDXL)', 'AlbedoBase XL · versátil'],
+    ['AlbedoBase XL 3.1', 'AlbedoBase XL 3.1 · versátil'],
+    ['WAI-ANI-NSFW-PONYXL', 'WAI-ANI-NSFW-PONYXL · anime NSFW'],
+    ['Pony Diffusion XL', 'Pony Diffusion XL · versátil'],
+    ['AMPonyXL', 'AMPonyXL · Pony'],
+    ['Grapefruit Hentai', 'Grapefruit Hentai · hentai'],
+    ['Hentai Diffusion', 'Hentai Diffusion · hentai'],
+    ['RealBiter', 'RealBiter · realista NSFW'],
     ['AbyssOrangeMix-AfterDark', 'AbyssOrangeMix AfterDark · NSFW'],
-    ['MeinaMix', 'MeinaMix · anime rápido'],
-    ['Flux.1-Schnell fp8 (Compact)', 'Flux.1-Schnell · rápido'],
-    ['Z-Image-Turbo', 'Z-Image-Turbo'],
-    ['AMPonyXL', 'AMPonyXL'],
-    ['Anything v5', 'Anything v5']
+    ['Abyss OrangeMix', 'Abyss OrangeMix · anime'],
+    ['MeinaMix', 'MeinaMix · anime'],
+    ['Anything v5', 'Anything v5 · anime'],
+    ['Flux.1-Schnell fp8 (Compact)', 'Flux.1-Schnell · fila lenta'],
+    ['Z-Image-Turbo', 'Z-Image-Turbo · fila lenta']
   ];
   var POLL_IMG_MODELS = [
     ['flux', 'Flux · realista NSFW (recomendado)'],
@@ -1637,7 +1645,8 @@
   async function callHordeText(sys, c, msgs) {
     var prompt = composeHordeTextPrompt(sys, msgs, c);
     var model = (S.hordeTextModel || '').trim() || 'koboldcpp/gemma-4-31B-it-heretic';
-    var submit = await http('POST', 'https://aihorde.net/api/v2/generate/text/async', { 'apikey': '0000000000', 'Content-Type': 'application/json' },
+    var key = hordeKey();
+    var submit = await http('POST', 'https://aihorde.net/api/v2/generate/text/async', { 'apikey': key, 'Content-Type': 'application/json' },
       JSON.stringify({
         prompt: prompt,
         params: { max_length: 420, max_context_length: 4096, temperature: 0.85, top_p: 0.92, rep_pen: 1.08, stop_sequence: [] },
@@ -1652,7 +1661,7 @@
     var id = sj.id;
     for (var i = 0; i < 48; i++) {
       await sleep(2500);
-      var st = await http('GET', 'https://aihorde.net/api/v2/generate/text/status/' + encodeURIComponent(id) + '?details=true', { 'apikey': '0000000000' });
+      var st = await http('GET', 'https://aihorde.net/api/v2/generate/text/status/' + encodeURIComponent(id) + '?details=true', { 'apikey': key });
       if (st.status === 404) continue;
       if (st.status >= 400) continue;
       var j = parseJSON(st);
@@ -1672,16 +1681,17 @@
   async function describePhoto(dataUrl) {
     var b64 = String(dataUrl || '').split(',')[1] || '';
     if (!b64) return '';
+    var key = hordeKey();
     try {
       var sub = await http('POST', 'https://aihorde.net/api/v2/interrogate/async',
-        { 'apikey': '0000000000', 'Content-Type': 'application/json' },
+        { 'apikey': key, 'Content-Type': 'application/json' },
         JSON.stringify({ forms: [{ name: 'caption' }, { name: 'interrogation' }], source_image: b64 }));
       if (sub.status !== 200 && sub.status !== 202) return '';
       var sj = parseJSON(sub);
       if (!sj || !sj.id) return '';
       for (var i = 0; i < 45; i++) {
         await sleep(1200);
-        var st = await http('GET', 'https://aihorde.net/api/v2/interrogate/status/' + encodeURIComponent(sj.id), { 'apikey': '0000000000' });
+        var st = await http('GET', 'https://aihorde.net/api/v2/interrogate/status/' + encodeURIComponent(sj.id), { 'apikey': key });
         if (!st || st.status >= 400) continue;
         var j = parseJSON(st);
         if (!j) continue;
@@ -2360,52 +2370,124 @@
     throw new Error(t('err.img_busy'));
   }
 
+  function hordeKey() {
+    var k = String(S.hordeApiKey || '').trim();
+    return k || '0000000000';
+  }
+
+  async function hordeFaultReason(id, key) {
+    try {
+      var st = await http('GET', 'https://stablehorde.net/api/v2/generate/status/' + encodeURIComponent(id), { 'apikey': key }, null);
+      var j = parseJSON(st);
+      if (!j) return '';
+      return String(j.fault_reason || j.impossible_reason || '').slice(0, 160);
+    } catch (e) { return ''; }
+  }
+
   async function hordeImage(prompt, model, w, h, onProgress, token) {
     onProgress(t('prog.submit_horde'));
-    var submit = await http('POST', 'https://stablehorde.net/api/v2/generate/async',
-      { 'apikey': '0000000000', 'Content-Type': 'application/json' },
-      JSON.stringify({
-        prompt: prompt + ', highly detailed, cinematic lighting',
-        params: { sampler_name: 'k_euler', cfg_scale: 7, steps: 24, width: w, height: h, nsfw: true, censor_nsfw: false, karras: true },
-        models: [model || S.hordeImgModel || 'WAI-NSFW-illustrious-SDXL'],
-        nsfw: true,
-        r2: true,
-        shared: false,
-        slow_workers: true
-      }));
+    var key = hordeKey();
+    var anon = key === '0000000000';
+    var chosenModel = model || S.hordeImgModel || 'WAI-NSFW-illustrious-SDXL';
+    var payload = JSON.stringify({
+      prompt: prompt + ', highly detailed, cinematic lighting',
+      params: { sampler_name: 'k_euler', cfg_scale: 7, steps: 24, width: w, height: h, nsfw: true, censor_nsfw: false, karras: true },
+      models: [chosenModel],
+      nsfw: true,
+      r2: true,
+      shared: false,
+      slow_workers: true
+    });
+    var submit = null;
+    for (var s = 0; s < 4; s++) {
+      if (token && token.cancelled) throw new Error('Cancelled');
+      submit = await http('POST', 'https://stablehorde.net/api/v2/generate/async', { 'apikey': key, 'Content-Type': 'application/json' }, payload);
+      if (submit.status !== 429) break;
+      if (s === 3) break;
+      var rlWait = Math.min(Math.max(parseRetryAfter(submit.text) || 6, 4), 20);
+      await waitCountdown(rlWait, token, function (sec) { onProgress(t('prog.horde_retry', { s: sec })); });
+    }
+    if (submit.status === 429) {
+      if (anon) throw new Error(t('err.horde_img_anon_busy'));
+      throw friendlyHttpError(t('err.horde_img_rate_limit'), submit);
+    }
     if (submit.status !== 202 && submit.status !== 200) throw friendlyHttpError(t('err.horde_img_error'), submit);
     var sj = parseJSON(submit);
     if (!sj || !sj.id) throw new Error(t('err.horde_img_no_id'));
     var id = sj.id;
     var imgUrl = null;
     var genMeta = null;
-    for (var i = 0; i < 120; i++) {
-      if (token && token.cancelled) throw new Error('Cancelled');
-      var chk = await http('GET', 'https://stablehorde.net/api/v2/generate/check/' + encodeURIComponent(id), { 'apikey': '0000000000' }, null);
-      var cj = parseJSON(chk);
-      if (cj) {
-        if (cj.faulted) throw new Error(t('err.horde_img_faulted'));
-        if (cj.done) {
-          var st = await http('GET', 'https://stablehorde.net/api/v2/generate/status/' + encodeURIComponent(id), { 'apikey': '0000000000' }, null);
-          var stj = parseJSON(st);
-          if (stj && stj.generations && stj.generations.length) {
-            imgUrl = stj.generations[0].img;
-            genMeta = stj.generations[0];
-            break;
-          }
-          if (stj && stj.faulted) throw new Error(t('err.horde_img_faulted'));
-        } else {
-          var qp = (cj.queue_position == null ? '?' : cj.queue_position);
-          var wt = (cj.wait_time == null ? '?' : Math.round(cj.wait_time));
-          onProgress(t('prog.queue', { pos: qp, eta: wt }));
+    var startedAt = Date.now();
+    var maxMs = 65 * 60 * 1000;
+    var impossibleCount = 0;
+    var pollMs = 2500;
+    try {
+      while (!imgUrl) {
+        if (token && token.cancelled) throw new Error('Cancelled');
+        var chk = await http('GET', 'https://stablehorde.net/api/v2/generate/check/' + encodeURIComponent(id), { 'apikey': key }, null);
+        if (chk.status === 404) throw new Error(t('err.horde_img_expired'));
+        if (chk.status === 429) {
+          if (Date.now() - startedAt > maxMs) throw new Error(t('err.horde_img_slow'));
+          await sleep(10000);
+          continue;
         }
+        var cj = parseJSON(chk);
+        if (cj) {
+          if (cj.faulted) {
+            var reason = await hordeFaultReason(id, key);
+            throw new Error(t('err.horde_img_faulted') + (reason ? ': ' + reason : ''));
+          }
+          if (cj.done) {
+            var st = await http('GET', 'https://stablehorde.net/api/v2/generate/status/' + encodeURIComponent(id), { 'apikey': key }, null);
+            var stj = parseJSON(st);
+            if (stj && stj.faulted) {
+              var fr = String(stj.fault_reason || stj.impossible_reason || '').slice(0, 160);
+              throw new Error(t('err.horde_img_faulted') + (fr ? ': ' + fr : ''));
+            }
+            if (stj && stj.generations && stj.generations.length) {
+              imgUrl = stj.generations[0].img;
+              genMeta = stj.generations[0];
+              break;
+            }
+            throw new Error(t('err.horde_img_empty'));
+          }
+          if (cj.processing > 0) {
+            onProgress(t('prog.horde_processing'));
+            impossibleCount = 0;
+            pollMs = 2500;
+          } else {
+            if (cj.is_possible === false) {
+              impossibleCount++;
+              if (impossibleCount >= 8) throw new Error(t('err.horde_img_no_worker'));
+            } else {
+              impossibleCount = 0;
+            }
+            var wt = (cj.wait_time == null ? 0 : Number(cj.wait_time) || 0);
+            var qp = (cj.queue_position == null ? '?' : cj.queue_position);
+            if (wt >= 120) onProgress(t('prog.queue_min', { pos: qp, eta: Math.round(wt / 60) }));
+            else onProgress(t('prog.queue', { pos: qp, eta: Math.round(wt) }));
+            pollMs = wt > 900 ? 6000 : (wt > 240 ? 4000 : 2500);
+          }
+        }
+        if (!imgUrl && Date.now() - startedAt > maxMs) throw new Error(t('err.horde_img_slow'));
+        await sleep(pollMs);
       }
-      await sleep(2500);
+    } catch (e) {
+      // free the server-side job so it stops occupying the (shared) anonymous slot
+      if (!imgUrl) {
+        try { await http('DELETE', 'https://stablehorde.net/api/v2/generate/status/' + encodeURIComponent(id), { 'apikey': key }, null); } catch (e2) {}
+      }
+      throw e;
     }
-    if (!imgUrl) throw new Error(t('err.horde_img_slow'));
     onProgress(genMeta && genMeta.censored ? t('prog.fetch_horde_cens') : t('prog.fetch_horde'));
-    var imgResp = await http('GET', imgUrl, { 'Accept': 'image/*' }, null);
-    if (imgResp.status < 200 || imgResp.status >= 300) throw new Error(t('err.horde_img_download', { code: imgResp.status }));
+    var imgResp = null;
+    for (var d = 0; d < 3; d++) {
+      if (token && token.cancelled) throw new Error('Cancelled');
+      imgResp = await http('GET', imgUrl, { 'Accept': 'image/*' }, null);
+      if (imgResp && imgResp.status >= 200 && imgResp.status < 300 && looksLikeImage(imgResp.bytes)) break;
+      await sleep(1500);
+    }
+    if (!imgResp || imgResp.status < 200 || imgResp.status >= 300) throw new Error(t('err.horde_img_download', { code: imgResp ? imgResp.status : 0 }));
     if (!looksLikeImage(imgResp.bytes)) throw new Error(t('err.horde_img_empty'));
     var mime = sniffMime(imgResp.bytes, imgUrl);
     return 'data:' + mime + ';base64,' + imgResp.b64;
@@ -2939,6 +3021,8 @@
     if ($('#setCustomModel')) $('#setCustomModel').value = S.customModel || '';
     if ($('#setImgProvider')) $('#setImgProvider').value = S.imgProvider || 'pollinations';
     if ($('#setHordeImgModel')) $('#setHordeImgModel').value = S.hordeImgModel || 'WAI-NSFW-illustrious-SDXL';
+    if ($('#setHordeImgKey')) $('#setHordeImgKey').value = S.hordeApiKey || '';
+    if ($('#setHordeTextKey')) $('#setHordeTextKey').value = S.hordeApiKey || '';
     if ($('#setLang')) $('#setLang').value = lang();
     if ($('#setVoiceNatural')) $('#setVoiceNatural').checked = S.voiceNatural !== false;
     if ($('#voiceHint')) $('#voiceHint').textContent = t(S.voiceNatural !== false ? 'voice.natural_hint' : 'voice.off_hint');
@@ -4360,6 +4444,20 @@
     $('#setTextProvider').addEventListener('change', function (e) { S.textProvider = e.target.value; saveSettings(); syncProviderFields(); });
     $('#setPollModel').addEventListener('input', function (e) { S.pollModel = e.target.value.trim(); saveSettings(); });
     $('#setHordeTextModel').addEventListener('input', function (e) { S.hordeTextModel = e.target.value.trim(); saveSettings(); });
+    function bindHordeKey(sel) {
+      var el = $(sel);
+      if (!el) return;
+      el.addEventListener('input', function (e) {
+        S.hordeApiKey = e.target.value.trim();
+        saveSettings();
+        ['#setHordeImgKey', '#setHordeTextKey'].forEach(function (s) {
+          var o = $(s);
+          if (o && o !== e.target) o.value = e.target.value;
+        });
+      });
+    }
+    bindHordeKey('#setHordeImgKey');
+    bindHordeKey('#setHordeTextKey');
     $('#setCustomBase').addEventListener('input', function (e) { S.customBase = e.target.value.trim(); saveSettings(); });
     $('#setCustomKey').addEventListener('input', function (e) { S.customKey = e.target.value.trim(); saveSettings(); });
     $('#setCustomModel').addEventListener('input', function (e) { S.customModel = e.target.value.trim(); saveSettings(); });

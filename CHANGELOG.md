@@ -1,5 +1,14 @@
 # Changelog — Holly.Ai
 
+## v5.4.7 — 2026-12-29
+
+- Estúdio de imagens / AI Horde: fim do corte de 5 minutos na fila. O app acompanha a posição, mostra a previsão em minutos e espera o tempo que precisar (até 1 hora), com intervalo de consulta adaptativo e mensagem quando um worker pega o pedido.
+- AI Horde: ao cancelar, dar erro ou desistir, o pedido é cancelado no servidor (DELETE) em vez de ficar ocupando a fila anônima.
+- AI Horde: campo opcional de chave da API em Eu → Estúdio de imagens e em Eu → Cérebro do chat (conta grátis em aihorde.net/register) — sai da fila anônima e da cota compartilhada; usada também no texto e na descrição de fotos.
+- AI Horde: retentativa automática quando o Horde devolve 429 no envio, tratamento de pedido expirado (404), `is_possible=false` e motivo de falha (`fault_reason`), além de 3 tentativas no download da imagem.
+- Novos modelos do Horde no seletor: Juggernaut XL, AbsoluteReality, Deliberate, Project Unreal Engine 5, AlbedoBase XL 3.1, Hentai Diffusion, RealBiter, Abyss Orange Mix e outros; rótulos corrigidos.
+- Pollinations mantido como estava (1 imagem a cada 45 s, espera e retenta sozinho).
+
 ## v5.4.6 — 2026-12-29
 
 - Chat: mensagens agora mostram a foto do bot (esquerda) e a foto do usuário (direita) ao lado de cada balão.

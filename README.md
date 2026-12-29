@@ -14,10 +14,8 @@ Todos os links abaixo apontam **sempre para a última versão publicada**:
 |---|---|
 | Site oficial (Cloudflare Pages) | https://holly-ai.pages.dev/ |
 | Espelho (GitHub Pages) | https://moonxy7.github.io/Holly.AI/ |
-| Download do APK | https://github.com/mooNXy7/Holly.AI/releases/latest/download/Holly.Ai-latest.apk |
-| Manifesto OTA | https://github.com/mooNXy7/Holly.AI/releases/latest/download/update.json |
-| Releases | https://github.com/mooNXy7/Holly.AI/releases |
-| Código | https://github.com/mooNXy7/Holly.AI |
+| Download do APK | https://holly-ai.pages.dev/Holly.Ai-latest.apk |
+| Manifesto OTA | https://holly-ai.pages.dev/update.json |
 
 - Requisitos: Android 10+ (API 29), arm64/armv7 (APK universal), ~4,6 MB.
 - O APK é assinado com a chave `holly` (fora do repositório) e verificado com `apksigner verify`.
@@ -159,7 +157,7 @@ O site é estático e vive em `docs/`. A publicação principal é o **Cloudflar
 
 O arquivo `docs/_headers` aplica CSP, `nosniff`, cache de assets e política de referrer no Cloudflare Pages (no GitHub Pages ele é ignorado sem efeito).
 
-O site busca os dados da release atual ao vivo em `api.github.com` (versão, tamanho, notas, SHA-256 e histórico) e o botão de download aponta para o alias estável `Holly.Ai-latest.apk`. **O OTA não depende do domínio do site**: o manifesto fica no GitHub Releases, então trocar de host ou domínio não quebra a atualização dos apps instalados.
+O site lê `update.json` e `history.json` locais (mesma pasta `docs/`) — sem API externa — e o botão de download aponta para o alias estável `Holly.Ai-latest.apk`. O app consulta o manifesto oficial em **https://holly-ai.pages.dev/update.json**; a release no GitHub continua sendo publicada pelo CI apenas como origem dos artefatos/ponte para versões antigas.
 
 ---
 
