@@ -1,13 +1,13 @@
 {
-  "versionCode": 18,
-  "versionName": "5.4.8",
-  "apkUrl": "https://holly-ai.pages.dev/Holly.Ai-5.4.8.apk",
-  "sha256": "c695badcd738e86f57213dac3467616db2a2d3f89ce47f9a569836d093baf7ce",
-  "size": 4614288,
-  "releasedAt": "2026-12-29T22:39:48Z",
+  "versionCode": 19,
+  "versionName": "5.4.9",
+  "apkUrl": "https://holly-ai.pages.dev/Holly.Ai-5.4.9.apk",
+  "sha256": "844a50136d7f480403fa76fc84904b8a859f6634e8ca2e68d8729b4879ba1d4b",
+  "size": 4610192,
+  "releasedAt": "2026-12-29T22:59:25Z",
   "notes": {
-    "pt": "Estúdio de imagens: corrigido o erro “A imagem gerada veio vazia” no AI Horde. A imagem agora chega direto na resposta do Horde (sem depender do link do R2) e o app aceita link, base64 ou data URL. A consulta de status ganhou nova tentativa automática quando o Horde limita.\nTela cheia imersiva em todo o app: barra de status e navegação escondidas, conteúdo indo até o entalhe/borda, com recuo certo no recorte da câmera e na barra de gestos. Arrastar a borda mostra as barras por um instante.",
-    "en": "Image studio: fixed the “Generated image came back empty” error on AI Horde. The image now comes straight in Horde's response (no R2 link dependency) and the app accepts a link, base64 or data URL. The status check now retries automatically when Horde rate-limits.\nImmersive fullscreen across the whole app: status and navigation bars hidden, content extending to the notch/edge, with proper padding for the camera cutout and gesture bar. Swipe from an edge to peek the bars briefly.",
-    "es": "Estudio de imágenes: corregido el error “La imagen generada llegó vacía” en AI Horde. La imagen ahora llega directo en la respuesta de Horde (sin depender del enlace de R2) y la app acepta enlace, base64 o data URL. La consulta de estado reintenta automáticamente cuando Horde limita.\nPantalla completa inmersiva en toda la app: barra de estado y navegación ocultas, contenido hasta el recorte/borde, con margen correcto para la cámara y la barra de gestos. Deslizar desde el borde muestra las barras un instante."
+    "pt": "Tela cheia: a mudança imersiva da 5.4.8 foi revertida — o layout volta a ser o da 5.4.7, com barra de status e navegação visíveis e nada solto na tela.\nEstúdio de imagens (AI Horde): mantida a correção do erro “A imagem gerada veio vazia”. A imagem chega em base64 direto na resposta do Horde (sem depender do link do R2), o app aceita link, base64 ou data URL e a consulta de status agora espera mais entre tentativas quando o Horde limita (429/5xx).",
+    "en": "Fullscreen: the immersive change from 5.4.8 was reverted — the layout is back to 5.4.7, with status and navigation bars visible and nothing floating out of place.\nImage studio (AI Horde): kept the “Generated image came back empty” fix. The image arrives as base64 straight in Horde's response (no R2 link dependency), the app accepts a link, base64 or data URL, and the status check now backs off between retries when Horde rate-limits (429/5xx).",
+    "es": "Pantalla completa: se revirtió el cambio inmersivo de la 5.4.8 — el diseño vuelve al de la 5.4.7, con barra de estado y navegación visibles y nada descolocado.\nEstudio de imágenes (AI Horde): se mantiene la corrección de “La imagen generada llegó vacía”. La imagen llega en base64 directo en la respuesta de Horde (sin depender del enlace de R2), la app acepta enlace, base64 o data URL y la consulta de estado ahora espera más entre reintentos cuando Horde limita (429/5xx)."
   }
 }

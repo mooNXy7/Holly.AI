@@ -720,14 +720,6 @@
     });
   }
 
-  window.hollyInsets = function (top, bottom) {
-    try {
-      var d = document.documentElement.style;
-      d.setProperty('--inset-t', Math.max(0, Number(top) || 0) + 'px');
-      d.setProperty('--inset-b', Math.max(0, Number(bottom) || 0) + 'px');
-    } catch (e) {}
-  };
-
   window.hollyOtaResume = function () {
     if (ota.popupOpen) {
       if (ota.phase !== 'permission' || !ota.pendingPermission) return;
@@ -2448,13 +2440,19 @@
           }
           if (cj.done) {
             var stj = null;
-            for (var a = 0; a < 5; a++) {
+            var stWaits = [3000, 6000, 10000, 15000, 20000];
+            for (var a = 0; a < 6; a++) {
               if (token && token.cancelled) throw new Error('Cancelled');
               var st = await http('GET', 'https://stablehorde.net/api/v2/generate/status/' + encodeURIComponent(id), { 'apikey': key }, null);
-              if (st.status === 429 || st.status >= 500) { await sleep(2500); continue; }
+              if (st.status === 429 || st.status >= 500) {
+                if (a === 5) break;
+                await sleep(stWaits[a]);
+                continue;
+              }
               stj = parseJSON(st);
               if (stj) break;
-              await sleep(1200);
+              if (a === 5) break;
+              await sleep(stWaits[a]);
             }
             if (!stj) throw new Error(t('err.horde_img_empty'));
             if (stj.faulted) {

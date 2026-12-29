@@ -7,6 +7,6 @@ window.HOLLY_OTA_CONFIG = {
   autoCheck: true,
   checkDelayMs: 1400,
   // Fallback used only when the native bridge does not report a version (e.g. browser preview).
-  sourceVersionCode: 18,
-  sourceVersionName: '5.4.8'
+  sourceVersionCode: 19,
+  sourceVersionName: '5.4.9'
 };

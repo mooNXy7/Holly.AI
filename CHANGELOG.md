@@ -1,5 +1,11 @@
 # Changelog — Holly.Ai
 
+## v5.4.9 — 2026-12-29
+
+- Tela cheia: revertida a mudança imersiva da 5.4.8. O app volta ao layout da 5.4.7 (barras de sistema visíveis, sem elementos soltos).
+- Estúdio de imagens / AI Horde: mantida a correção do erro "A imagem gerada veio vazia" — `r2:false` com imagem em base64 na resposta de status, suporte a link/base64/data URL, retry do status com 429/5xx e espera crescente, novas tentativas quando `generations` ainda vem vazio.
+- Build 5.4.9 / code 19.
+
 ## v5.4.8 — 2026-12-29
 
 - Estúdio de imagens / AI Horde: corrigido o erro "A imagem gerada veio vazia" depois que o worker terminava a renderização. O pedido passa a levar a imagem em base64 na própria resposta de status (r2 desligado) e o app aceita link http(s), data URL ou base64 cru; a consulta de status tem novas tentativas em 429/5xx e quando a lista de imagens ainda vem vazia.

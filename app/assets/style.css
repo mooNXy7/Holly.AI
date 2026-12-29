@@ -844,15 +844,3 @@ html{scroll-behavior:smooth}
 .msg-act svg{width:15px;height:15px}
 .msg-act:active{transform:scale(.94)}
 .msg-act.speaking{color:#fff;background:var(--grad);border-color:transparent}
-
-/* v5.4.8 — tela cheia imersiva: inset do recorte/entalhe e da barra de gestos */
-:root{--inset-t:0px;--inset-b:0px}
-.screen{padding-top:calc(14px + var(--inset-t))}
-.chat-screen{padding-top:0}
-.chat-top{padding-top:calc(10px + var(--inset-t))}
-.composer{padding-bottom:calc(10px + max(var(--safe-b), var(--inset-b)))}
-.bottom-nav{padding-bottom:calc(8px + max(var(--safe-b), var(--inset-b)))}
-.bottom-nav.dock{bottom:calc(10px + max(var(--safe-b), var(--inset-b)));padding-bottom:7px}
-.modal-back{padding-bottom:calc(14px + max(var(--safe-b), var(--inset-b)))}
-.welcome{padding-top:calc(22px + var(--inset-t));padding-bottom:calc(26px + max(var(--safe-b), var(--inset-b)))}
-.splash{padding-top:var(--inset-t);padding-bottom:var(--inset-b)}
