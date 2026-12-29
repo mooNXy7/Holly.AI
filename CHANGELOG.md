@@ -1,5 +1,13 @@
 # Changelog — Holly.Ai
 
+## v5.4.4 — 2026-12-29
+
+- Personas do usuário: em **Imaginar**, crie e edite personas com foto, idade, gênero, relação, aparência física, personalidade e memórias. A persona define como os bots veem você.
+- Menu do chat (⋯) ganhou a opção **Persona**: escolha uma persona para a conversa atual, siga a padrão ou use "Sem persona"; a estrela define a persona padrão para todas as conversas.
+- Prompt do sistema agora inclui o bloco da persona (nome, aparência, jeito, memórias) e saudações usam o nome da persona.
+- Nova tela de boas-vindas no primeiro login, no estilo visual do app: criar conta (nome, e-mail, senha) ou entrar, com dados salvos localmente; quem já usava o app não passa por ela.
+- Persona padrão automática na primeira persona criada; remover a persona limpa as referências nas conversas.
+
 ## v5.4.3 — 2026-12-29
 
 - Aviso de atualização automática reforçado: o popup aparece em toda abertura do app e ao voltar de segundo plano (antes só checava no boot).

@@ -38,6 +38,46 @@
     </div>
   </section>
 
+  <!-- Welcome / first login -->
+  <section id="welcome" class="welcome hidden">
+    <div class="welcome-inner">
+      <div class="welcome-hero">
+        <div class="welcome-logo-ring"><img class="welcome-logo" src="img/logo.png" alt="Holly.Ai"></div>
+        <h1 class="welcome-name">Holly<span>.Ai</span></h1>
+        <p class="welcome-tag" data-i18n="welcome.tag">Companhias de IA sem filtro — do seu jeito.</p>
+        <div class="welcome-feats">
+          <span data-i18n="welcome.feat_personas">Sua persona</span>
+          <span data-i18n="welcome.feat_chats">Chats e voz</span>
+          <span data-i18n="welcome.feat_ota">Atualizações automáticas</span>
+        </div>
+      </div>
+      <div class="welcome-card">
+        <div class="welcome-tabs">
+          <button class="welcome-tab active" type="button" data-wtab="create" data-i18n="welcome.tab_create">Criar conta</button>
+          <button class="welcome-tab" type="button" data-wtab="login" data-i18n="welcome.tab_login">Entrar</button>
+        </div>
+        <div id="wCreatePane">
+          <div class="field"><label data-i18n="welcome.name">Como podemos te chamar?</label><input id="wName" class="input" maxlength="40" placeholder="Seu nome" data-i18n-ph="welcome.name_ph" autocomplete="name"></div>
+          <div class="field"><label data-i18n="account.email">E-mail</label><input id="wEmail" class="input" type="email" placeholder="voce@email.com" autocomplete="email"></div>
+          <div class="field"><label data-i18n="account.password">Senha</label><input id="wPass" class="input" type="password" placeholder="mínimo 4 caracteres" data-i18n-ph="welcome.pass_ph" autocomplete="new-password"></div>
+        </div>
+        <div id="wLoginPane" class="hidden">
+          <div class="field"><label data-i18n="account.email">E-mail</label><input id="wLEmail" class="input" type="email" placeholder="voce@email.com" autocomplete="email"></div>
+          <div class="field"><label data-i18n="account.password">Senha</label><input id="wLPass" class="input" type="password" placeholder="sua senha" autocomplete="current-password"></div>
+        </div>
+        <div id="wErr" class="welcome-err hidden"></div>
+        <button class="btn primary block welcome-go" id="wGo" type="button" data-i18n="welcome.create_btn">Criar conta e entrar</button>
+        <button class="btn ghost block welcome-skip" id="wSkip" type="button" data-i18n="welcome.skip">Continuar sem conta</button>
+        <p class="welcome-note" data-i18n="welcome.note">Sua conta fica salva só neste aparelho. Você pode entrar ou criar depois em Eu → Perfil.</p>
+        <div class="welcome-langs">
+          <button class="lang-btn" data-setlang="pt" type="button">Português</button>
+          <button class="lang-btn" data-setlang="en" type="button">English</button>
+          <button class="lang-btn" data-setlang="es" type="button">Español</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Main -->
   <div id="shell" class="hidden">
     <main id="screens">
@@ -85,6 +125,17 @@
       <!-- IMAGINE -->
       <section id="screen-imagine" class="screen">
         <header class="top"><div><div class="brand" data-i18n="imagine.title">Imaginar</div><div class="brand-sub" data-i18n="imagine.sub">Estúdio de arte +18 sem censura</div></div><span class="pill nsfw" data-i18n="imagine.nsfw">NSFW ON</span></header>
+        <div class="panel personas-panel">
+          <div class="panel-title"><span class="pt-ico">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/></svg>
+          </span><span data-i18n="persona.panel_title">Minhas personas</span></div>
+          <p class="hint" data-i18n="persona.panel_hint">Sua persona é como os bots veem você: nome, aparência, jeito e memórias. Escolha qual usar em cada conversa nas configurações do chat.</p>
+          <div id="personaList" class="my-chars"></div>
+          <button class="btn primary block" id="personaCreate" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 19.5c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5"/><path d="M19 4.5v4M17 6.5h4"/></svg>
+            <span data-i18n="persona.create_btn">Criar persona</span>
+          </button>
+        </div>
         <div class="panel chars-panel">
           <div class="panel-title"><span class="pt-ico">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c0-3.2 2.4-5.2 5.5-5.2s5.5 2 5.5 5.2"/><path d="M15.5 6.2a3 3 0 0 1 0 5.4M17 14.6c2 .5 3.5 2.1 3.5 4.9"/></svg>
@@ -402,6 +453,54 @@
         </div>
         <div class="bottom-pad"></div>
       </section>
+
+      <!-- PERSONA (user persona editor) -->
+      <section id="screen-persona" class="screen create-screen persona-screen">
+        <header class="top">
+          <button class="round-btn ghost" id="personaBack" title="Voltar" data-i18n-title="chat.back">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <div><div class="brand" id="personaTitle" data-i18n="persona.new_title">Nova persona</div><div class="brand-sub" data-i18n="persona.sub">Como os bots veem você</div></div>
+        </header>
+        <div class="panel">
+          <div class="field">
+            <label data-i18n="persona.photo">Foto (opcional)</label>
+            <div class="persona-photo-row">
+              <div class="persona-preview" id="pPhotoPrev"><span>+</span></div>
+              <div class="persona-photo-btns">
+                <button class="btn outline" id="pPickPhoto" type="button" data-i18n="persona.pick_photo">Escolher foto</button>
+                <button class="btn ghost" id="pRemovePhoto" type="button" data-i18n="persona.remove_photo">Remover foto</button>
+              </div>
+            </div>
+            <input id="pPhotoFile" type="file" accept="image/*" class="hidden">
+          </div>
+          <div class="row two">
+            <div class="field"><label data-i18n="persona.name">Nome</label><input id="pName" class="input" maxlength="40" placeholder="Como você quer ser chamado" data-i18n-ph="persona.name_ph"></div>
+            <div class="field"><label data-i18n="persona.age">Idade</label><input id="pAge" class="input" type="number" min="18" max="99" inputmode="numeric" placeholder="24"></div>
+          </div>
+          <div class="row two">
+            <div class="field"><label data-i18n="persona.gender">Gênero</label>
+              <select id="pGender" class="input">
+                <option value="female" data-i18n="persona.gender_f">Feminino</option>
+                <option value="male" data-i18n="persona.gender_m">Masculino</option>
+                <option value="nonbinary" data-i18n="persona.gender_nb">Não binário</option>
+              </select>
+            </div>
+            <div class="field"><label data-i18n="persona.role">Relação / papel</label><input id="pRel" class="input" maxlength="60" placeholder="ex.: namorado, chefe, amigo" data-i18n-ph="persona.role_ph"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="form-section-title" data-i18n="persona.section_look">Aparência</div>
+          <div class="field"><label data-i18n="persona.physical">Características físicas</label><textarea id="pPhysical" class="textarea" rows="3" placeholder="Altura, cabelo, olhos, corpo, roupa, tatuagens…" data-i18n-ph="persona.physical_ph"></textarea></div>
+        </div>
+        <div class="panel">
+          <div class="form-section-title" data-i18n="persona.section_soul">Jeito e memórias</div>
+          <div class="field"><label data-i18n="persona.personality">Personalidade</label><textarea id="pPersonality" class="textarea" rows="3" placeholder="Como você é, como fala, o que gosta…" data-i18n-ph="persona.personality_ph"></textarea></div>
+          <div class="field"><label data-i18n="persona.memories">Memórias</label><textarea id="pMemories" class="textarea" rows="4" placeholder="Fatos que os bots devem lembrar sobre você: trabalho, rotina, segredos, histórias…" data-i18n-ph="persona.memories_ph"></textarea></div>
+        </div>
+        <button class="btn primary block" id="pSave" type="button" data-i18n="persona.save">Salvar persona</button>
+        <div class="bottom-pad"></div>
+      </section>
     </main>
 
     <nav class="bottom-nav dock" id="bottomNav">
@@ -441,6 +540,7 @@
 <script src="i18n_v53.js"></script>
 <script src="i18n_v54.js"></script>
 <script src="i18n_v55.js"></script>
+<script src="i18n_v56.js"></script>
 <script src="seed.js"></script>
 <script src="seed_hot.js"></script>
 <script src="seed_hot2.js"></script>
