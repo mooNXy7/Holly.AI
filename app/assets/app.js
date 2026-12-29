@@ -720,6 +720,14 @@
     });
   }
 
+  window.hollyInsets = function (top, bottom) {
+    try {
+      var d = document.documentElement.style;
+      d.setProperty('--inset-t', Math.max(0, Number(top) || 0) + 'px');
+      d.setProperty('--inset-b', Math.max(0, Number(bottom) || 0) + 'px');
+    } catch (e) {}
+  };
+
   window.hollyOtaResume = function () {
     if (ota.popupOpen) {
       if (ota.phase !== 'permission' || !ota.pendingPermission) return;
@@ -2394,7 +2402,7 @@
       params: { sampler_name: 'k_euler', cfg_scale: 7, steps: 24, width: w, height: h, nsfw: true, censor_nsfw: false, karras: true },
       models: [chosenModel],
       nsfw: true,
-      r2: true,
+      r2: false,
       shared: false,
       slow_workers: true
     });
@@ -2415,14 +2423,15 @@
     var sj = parseJSON(submit);
     if (!sj || !sj.id) throw new Error(t('err.horde_img_no_id'));
     var id = sj.id;
-    var imgUrl = null;
+    var imgRaw = null;
     var genMeta = null;
     var startedAt = Date.now();
     var maxMs = 65 * 60 * 1000;
     var impossibleCount = 0;
+    var doneMiss = 0;
     var pollMs = 2500;
     try {
-      while (!imgUrl) {
+      while (!imgRaw) {
         if (token && token.cancelled) throw new Error('Cancelled');
         var chk = await http('GET', 'https://stablehorde.net/api/v2/generate/check/' + encodeURIComponent(id), { 'apikey': key }, null);
         if (chk.status === 404) throw new Error(t('err.horde_img_expired'));
@@ -2438,18 +2447,30 @@
             throw new Error(t('err.horde_img_faulted') + (reason ? ': ' + reason : ''));
           }
           if (cj.done) {
-            var st = await http('GET', 'https://stablehorde.net/api/v2/generate/status/' + encodeURIComponent(id), { 'apikey': key }, null);
-            var stj = parseJSON(st);
-            if (stj && stj.faulted) {
+            var stj = null;
+            for (var a = 0; a < 5; a++) {
+              if (token && token.cancelled) throw new Error('Cancelled');
+              var st = await http('GET', 'https://stablehorde.net/api/v2/generate/status/' + encodeURIComponent(id), { 'apikey': key }, null);
+              if (st.status === 429 || st.status >= 500) { await sleep(2500); continue; }
+              stj = parseJSON(st);
+              if (stj) break;
+              await sleep(1200);
+            }
+            if (!stj) throw new Error(t('err.horde_img_empty'));
+            if (stj.faulted) {
               var fr = String(stj.fault_reason || stj.impossible_reason || '').slice(0, 160);
               throw new Error(t('err.horde_img_faulted') + (fr ? ': ' + fr : ''));
             }
-            if (stj && stj.generations && stj.generations.length) {
-              imgUrl = stj.generations[0].img;
-              genMeta = stj.generations[0];
+            var gens = stj.generations || [];
+            if (gens.length && gens[0].img) {
+              imgRaw = String(gens[0].img);
+              genMeta = gens[0];
               break;
             }
-            throw new Error(t('err.horde_img_empty'));
+            doneMiss++;
+            if (doneMiss >= 5) throw new Error(t('err.horde_img_empty'));
+            await sleep(2500);
+            continue;
           }
           if (cj.processing > 0) {
             onProgress(t('prog.horde_processing'));
@@ -2469,30 +2490,41 @@
             pollMs = wt > 900 ? 6000 : (wt > 240 ? 4000 : 2500);
           }
         }
-        if (!imgUrl && Date.now() - startedAt > maxMs) throw new Error(t('err.horde_img_slow'));
+        if (!imgRaw && Date.now() - startedAt > maxMs) throw new Error(t('err.horde_img_slow'));
         await sleep(pollMs);
       }
     } catch (e) {
       // free the server-side job so it stops occupying the (shared) anonymous slot
-      if (!imgUrl) {
+      if (!imgRaw) {
         try { await http('DELETE', 'https://stablehorde.net/api/v2/generate/status/' + encodeURIComponent(id), { 'apikey': key }, null); } catch (e2) {}
       }
       throw e;
     }
     onProgress(genMeta && genMeta.censored ? t('prog.fetch_horde_cens') : t('prog.fetch_horde'));
-    var imgResp = null;
-    for (var d = 0; d < 3; d++) {
-      if (token && token.cancelled) throw new Error('Cancelled');
-      imgResp = await http('GET', imgUrl, { 'Accept': 'image/*' }, null);
-      if (imgResp && imgResp.status >= 200 && imgResp.status < 300 && looksLikeImage(imgResp.bytes)) break;
-      await sleep(1500);
+    var raw = String(imgRaw || '').trim();
+    if (/^data:image\//i.test(raw)) return raw;
+    if (/^https?:\/\//i.test(raw)) {
+      var imgResp = null;
+      for (var d = 0; d < 3; d++) {
+        if (token && token.cancelled) throw new Error('Cancelled');
+        imgResp = await http('GET', raw, { 'Accept': 'image/webp,image/*,*/*;q=0.8' }, null);
+        if (imgResp && imgResp.status >= 200 && imgResp.status < 300 && looksLikeImage(imgResp.bytes)) break;
+        await sleep(1500);
+      }
+      if (!imgResp || imgResp.status < 200 || imgResp.status >= 300) throw new Error(t('err.horde_img_download', { code: imgResp ? imgResp.status : 0 }));
+      if (!looksLikeImage(imgResp.bytes)) throw new Error(t('err.horde_img_empty'));
+      return 'data:' + sniffMime(imgResp.bytes, raw) + ';base64,' + imgResp.b64;
     }
-    if (!imgResp || imgResp.status < 200 || imgResp.status >= 300) throw new Error(t('err.horde_img_download', { code: imgResp ? imgResp.status : 0 }));
-    if (!looksLikeImage(imgResp.bytes)) throw new Error(t('err.horde_img_empty'));
-    var mime = sniffMime(imgResp.bytes, imgUrl);
-    return 'data:' + mime + ';base64,' + imgResp.b64;
+    // Horde with r2:false returns the webp directly as base64 in generations[].img
+    var clean = raw.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+    if (/^base64,/i.test(clean)) clean = clean.slice(7);
+    while (clean.length % 4) clean += '=';
+    if (clean.length < 400) throw new Error(t('err.horde_img_empty'));
+    var bytes;
+    try { bytes = b64ToBytes(clean); } catch (e) { throw new Error(t('err.horde_img_empty')); }
+    if (!looksLikeImage(bytes)) throw new Error(t('err.horde_img_empty'));
+    return 'data:' + sniffMime(bytes, '') + ';base64,' + clean;
   }
-
   async function generateImage(prompt, opts) {
     var sizeParts = String(opts.size || '512x768').split('x');
     var w = parseInt(sizeParts[0], 10) || 512;

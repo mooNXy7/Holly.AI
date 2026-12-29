@@ -1,5 +1,11 @@
 # Changelog — Holly.Ai
 
+## v5.4.8 — 2026-12-29
+
+- Estúdio de imagens / AI Horde: corrigido o erro "A imagem gerada veio vazia" depois que o worker terminava a renderização. O pedido passa a levar a imagem em base64 na própria resposta de status (r2 desligado) e o app aceita link http(s), data URL ou base64 cru; a consulta de status tem novas tentativas em 429/5xx e quando a lista de imagens ainda vem vazia.
+- Tela cheia imersiva em todo o app: barra de status e barra de navegação escondidas (arrastar da borda mostra por instantes), layout até o entalhe/borda do aparelho com recuo do recorte da câmera e da barra de gestos aplicado por CSS (`--inset-t` / `--inset-b` via `window.hollyInsets`).
+- Build 5.4.8 / code 18.
+
 ## v5.4.7 — 2026-12-29
 
 - Estúdio de imagens / AI Horde: fim do corte de 5 minutos na fila. O app acompanha a posição, mostra a previsão em minutos e espera o tempo que precisar (até 1 hora), com intervalo de consulta adaptativo e mensagem quando um worker pega o pedido.

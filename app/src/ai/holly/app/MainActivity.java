@@ -7,12 +7,17 @@ import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
 import android.util.Base64;
 import android.util.Log;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -51,16 +56,20 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private volatile int speakSeq = 0;
     private volatile boolean otaCancelled = false;
     private volatile HttpURLConnection otaConn;
+    private int insetTop = 0;
+    private int insetBottom = 0;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         tts = new TextToSpeech(this, this);
+        applyFullscreen();
         webView = new WebView(this);
         webView.setBackgroundColor(Color.parseColor("#0b0712"));
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         setContentView(webView);
+        applyFullscreen();
 
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
@@ -79,6 +88,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
         webView.addJavascriptInterface(new Bridge(), "HollyNative");
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                readInsets();
+                postInsets();
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 if (url != null && url.startsWith("file:///android_asset/")) return false;
@@ -119,9 +135,69 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     @Override
     protected void onResume() {
         super.onResume();
+        applyFullscreen();
         if (webView != null) {
             webView.evaluateJavascript("window.hollyOtaResume && window.hollyOtaResume()", null);
         }
+        readInsets();
+        postInsets();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            applyFullscreen();
+            readInsets();
+            postInsets();
+        }
+    }
+
+    private void applyFullscreen() {
+        try {
+            Window win = getWindow();
+            WindowManager.LayoutParams lp = win.getAttributes();
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            win.setAttributes(lp);
+            if (Build.VERSION.SDK_INT >= 30) {
+                WindowInsetsController c = win.getInsetsController();
+                if (c != null) {
+                    c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                    c.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                }
+            } else {
+                win.getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                        | View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void readInsets() {
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                WindowInsets wi = getWindowManager().getCurrentWindowMetrics().getWindowInsets();
+                insetTop = wi.getInsets(WindowInsets.Type.displayCutout()).top;
+                insetBottom = wi.getInsets(WindowInsets.Type.mandatorySystemGestures()).bottom;
+            } else {
+                WindowInsets wi = getWindow().getDecorView().getRootWindowInsets();
+                if (wi != null) {
+                    if (wi.getDisplayCutout() != null) insetTop = wi.getDisplayCutout().getSafeInsetTop();
+                    insetBottom = wi.getSystemGestureInsets().bottom;
+                }
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void postInsets() {
+        final String js = "window.hollyInsets&&window.hollyInsets(" + insetTop + "," + insetBottom + ")";
+        runOnUiThread(() -> {
+            if (webView != null) webView.evaluateJavascript(js, null);
+        });
     }
 
     @Override
