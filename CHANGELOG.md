@@ -1,5 +1,12 @@
 # Changelog — Holly.Ai
 
+## v5.4.3 — 2026-12-29
+
+- Aviso de atualização automática reforçado: o popup aparece em toda abertura do app e ao voltar de segundo plano (antes só checava no boot).
+- Verificação re-tenta sozinha em caso de falha de rede e o "Depois" não é mais guardado entre aberturas (só vale para a sessão).
+- Eu → Atualizações mostra a hora e o resultado da última verificação.
+- Atualização do app pelo popup agora entrega esta correção; a partir dela todo update futuro aparece sozinho ao abrir.
+
 ## v5.4.2 — 2026-12-29
 
 - Criação de personagens movida para a aba **Imaginar**: crie, edite e veja seus bots ali (saiu de Ajustes).

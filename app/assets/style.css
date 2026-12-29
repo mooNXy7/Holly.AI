@@ -778,3 +778,7 @@ html{scroll-behavior:smooth}
 .ota-status .ico svg{width:17px;height:17px}
 .ota-spin svg{animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+
+.ota-last{margin-top:4px;font-size:11px;line-height:1.4}
+.ota-last.ok{color:#9fe6c1}
+.ota-last.err{color:#ffb3bb}

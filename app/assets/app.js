@@ -304,7 +304,10 @@
     downloaded: 0,
     total: 0,
     jobId: null,
-    pendingPermission: false
+    pendingPermission: false,
+    dismissedCode: 0,
+    booted: false,
+    retryTimer: null
   };
 
   window.__hollyOtaProgress = function (id, done, total) {
@@ -366,9 +369,6 @@
     var v = readJSON(LS_OTA, {});
     return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
   }
-  function otaSnoozedFor(code) {
-    return Number(otaStore().snoozeCode) === Number(code);
-  }
   function otaFormatBytes(n) {
     n = Number(n) || 0;
     if (n <= 0) return '';
@@ -419,7 +419,7 @@
     });
   }
 
-  function otaCheck(manual) {
+  function otaCheck(manual, attempt) {
     if (ota.checking) return Promise.resolve(null);
     var url = otaManifestUrl();
     if (!url) {
@@ -430,14 +430,18 @@
     if (manual) toast(t('ota.checking'));
     return otaFetchManifest(url).then(function (m) {
       ota.checking = false;
+      ota.retries = 0;
       var st = otaStore();
       st.lastCheck = Date.now();
+      st.lastOk = true;
+      st.lastError = '';
       writeJSON(LS_OTA, st);
+      updateOtaSettingsInfo();
       var cur = otaCurrentInfo();
       if (m.versionCode > cur.versionCode) {
         m.resolvedApkUrl = otaResolveUrl(url, m.apkUrl);
         if (ota.popupOpen) { ota.manifest = m; renderOtaPopup(); return m; }
-        if (!manual && otaSnoozedFor(m.versionCode)) return m;
+        if (!manual && ota.dismissedCode === m.versionCode) return m;
         otaShowPopup(m);
         return m;
       }
@@ -445,9 +449,18 @@
       return m;
     }).catch(function (err) {
       ota.checking = false;
+      var msg = (err && err.message) || 'network';
+      var st = otaStore();
+      st.lastCheck = Date.now();
+      st.lastOk = false;
+      st.lastError = msg;
+      writeJSON(LS_OTA, st);
+      updateOtaSettingsInfo();
       if (manual) {
-        var msg = err && err.message;
         toast(msg === 'invalid_manifest' ? t('ota.invalid_manifest') : t('ota.error_network'));
+      } else if (!attempt || attempt < 2) {
+        if (ota.retryTimer) clearTimeout(ota.retryTimer);
+        ota.retryTimer = setTimeout(function () { ota.retryTimer = null; otaCheck(false, (attempt || 0) + 1); }, 5000);
       }
       return null;
     });
@@ -457,7 +470,8 @@
     var cfg = otaConfig();
     if (cfg.autoCheck === false) return;
     if (!otaManifestUrl()) return;
-    setTimeout(function () { otaCheck(false); }, Number(cfg.checkDelayMs) || 1200);
+    if (ota.retryTimer) { clearTimeout(ota.retryTimer); ota.retryTimer = null; }
+    setTimeout(function () { otaCheck(false, 0); }, Number(cfg.checkDelayMs) || 1200);
   }
 
   function otaShowPopup(m) {
@@ -589,12 +603,7 @@
         try { task.reject(new Error('cancelled')); } catch (e) {}
       }
     }
-    if (m) {
-      var st = otaStore();
-      st.snoozeCode = m.versionCode;
-      st.snoozeAt = Date.now();
-      writeJSON(LS_OTA, st);
-    }
+    if (m) ota.dismissedCode = m.versionCode;
     otaHidePopup();
   }
 
@@ -692,19 +701,26 @@
   }
 
   window.hollyOtaResume = function () {
-    if (!ota.popupOpen) return;
-    if (ota.phase !== 'permission' || !ota.pendingPermission) return;
-    var can = false;
-    try {
-      if (window.HollyNative && typeof window.HollyNative.otaState === 'function') {
-        var st = JSON.parse(window.HollyNative.otaState());
-        can = !!(st && st.canInstall);
+    if (ota.popupOpen) {
+      if (ota.phase !== 'permission' || !ota.pendingPermission) return;
+      var can = false;
+      try {
+        if (window.HollyNative && typeof window.HollyNative.otaState === 'function') {
+          var st = JSON.parse(window.HollyNative.otaState());
+          can = !!(st && st.canInstall);
+        }
+      } catch (e) {}
+      if (can) {
+        ota.pendingPermission = false;
+        otaInstallNow();
       }
-    } catch (e) {}
-    if (can) {
-      ota.pendingPermission = false;
-      otaInstallNow();
+      return;
     }
+    if (!ota.booted || ota.checking) return;
+    var st2 = otaStore();
+    var last = Number(st2.lastCheck) || 0;
+    if (Date.now() - last < 15000) return;
+    otaCheck(false, 0);
   };
   window.hollyOtaCheck = function (manual) { return otaCheck(!!manual); };
 
@@ -712,7 +728,14 @@
     var el = $('#otaCurrent');
     if (!el) return;
     var cur = otaCurrentInfo();
-    el.textContent = t('me.ota_current', { version: cur.versionName || '?', code: cur.versionCode || 0 });
+    var st = otaStore();
+    var html = '<div>' + esc(t('me.ota_current', { version: cur.versionName || '?', code: cur.versionCode || 0 })) + '</div>';
+    if (st.lastCheck) {
+      var when = fmtTime(st.lastCheck);
+      if (st.lastOk === false) html += '<div class="ota-last err">' + esc(t('me.ota_last_err', { time: when, err: otaErrorText(st.lastError || '') })) + '</div>';
+      else html += '<div class="ota-last ok">' + esc(t('me.ota_last_ok', { time: when })) + '</div>';
+    }
+    el.innerHTML = html;
   }
 
   // ---------- native bridge: buffered http ----------
@@ -921,6 +944,7 @@
     $('#shell').classList.remove('hidden');
     showScreen('home');
     hideSplash();
+    ota.booted = true;
     otaMaybeAutoCheck();
   }
 
