@@ -65,7 +65,7 @@
     ['#8b5cf6', '#ec4899']
   ];
 
-  var CHIP_DEFS = ['all', 'hot', 'nudes', 'romance', 'mafia', 'vampire', 'fantasy', 'mine'];
+  var CHIP_DEFS = ['all', 'girlfriend', 'everyday', 'hot', 'nudes', 'romance', 'mafia', 'vampire', 'fantasy', 'mine'];
 
   // ---------- i18n ----------
   function lang() {
@@ -1036,6 +1036,20 @@
     if (tags.indexOf('naughty') >= 0) return 'hot';
     return 'other';
   }
+  // a character can belong to more than one category (c.cat + optional c.cats)
+  function charCats(c) {
+    if (c && c.custom) return ['mine'];
+    var out = [];
+    if (c && Array.isArray(c.cats)) {
+      for (var i = 0; i < c.cats.length; i++) {
+        var k = c.cats[i];
+        if (k && out.indexOf(k) < 0) out.push(k);
+      }
+    }
+    var base = charCat(c);
+    if (base && out.indexOf(base) < 0) out.unshift(base);
+    return out;
+  }
 
   function renderChips() {
     var box = $('#chips');
@@ -1050,9 +1064,7 @@
     var f = state.filterTag;
     if (f === 'mine') { if (!c.custom) return false; }
     else if (f !== 'all') {
-      var cat = charCat(c);
-      if (f === 'hot') { if (cat !== 'hot' && cat !== 'nudes') return false; }
-      else if (cat !== f) return false;
+      if (charCats(c).indexOf(f) < 0) return false;
     }
     var q = state.search.trim().toLowerCase();
     if (q) {

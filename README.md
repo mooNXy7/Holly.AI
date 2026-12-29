@@ -1,8 +1,8 @@
 # Holly.Ai
 
-Aplicativo Android de companhias de IA: personagens com personalidade, conversas com ações em *asteriscos*, voz em três idiomas, estúdio de arte, celular fictício do personagem e **atualizações OTA automáticas** — sem loja de aplicativos.
+Aplicativo Android de companhias: personagens com personalidade, conversas com ações em *asteriscos*, voz em três idiomas, estúdio de arte, celular fictício do personagem e **atualizações OTA automáticas** — sem loja de aplicativos.
 
-> **18+** — somente para adultos. Todo o conteúdo é ficcional e gerado por IA; os personagens são adultos.
+> **18+** — somente para adultos. Todo o conteúdo é ficcional; os personagens são adultos.
 
 ---
 
@@ -19,7 +19,7 @@ Todos os links abaixo apontam **sempre para a última versão publicada**:
 | Releases | https://github.com/mooNXy7/Holly.AI/releases |
 | Código | https://github.com/mooNXy7/Holly.AI |
 
-- Requisitos: Android 10+ (API 29), arm64/armv7 (APK universal), ~3,4 MB.
+- Requisitos: Android 10+ (API 29), arm64/armv7 (APK universal), ~4,5 MB.
 - O APK é assinado com a chave `holly` (fora do repositório) e verificado com `apksigner verify`.
 - Instalação manual: baixe o `.apk`, permita "instalar de fontes desconhecidas" para o navegador e abra o arquivo.
 

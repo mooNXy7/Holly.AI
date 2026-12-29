@@ -1,5 +1,12 @@
 # Changelog — Holly.Ai
 
+## v5.4.5 — 2026-12-29
+
+- 26 novos bots com temas cotidianos em `seed_life.js`: Natal com sua namorada, conhecendo os pais dela, mudança para o primeiro apartamento, dia de chuva, praia, acampamento, aniversário surpresa, réveillon, cozinhando juntos, aeroporto, picnic, além de barista, livraria, florista, padaria, roommate, corrida, estudos, cachorro, feira, churrasco e mais.
+- Categorias novas na tela inicial: **Namoradas** e **Cotidiano**, com `Safados` e `Nudes` separados; suporte a múltiplas categorias por bot (`cats`), mais de 100 personagens no total.
+- Textos limpos: removidas menções de que o app ou o conteúdo são gerados por IA (tela de idade, boas-vindas, Eu → Sobre, site e mensagens de erro/legenda).
+- Site atualizado: nova seção de destaques, mais de 100 companheiros e categorias; versão 5.4.5 / code 15.
+
 ## v5.4.4 — 2026-12-29
 
 - Personas do usuário: em **Imaginar**, crie e edite personas com foto, idade, gênero, relação, aparência física, personalidade e memórias. A persona define como os bots veem você.
