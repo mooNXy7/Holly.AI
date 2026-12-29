@@ -206,6 +206,63 @@
   }
   function sleep(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
 
+  // ---------- crafted icon set (line art, matches the app's stroke style) ----------
+  var ICONS = {
+    phone: '<rect x="7" y="2.6" width="10" height="18.8" rx="2.8"/><path d="M10.4 18.4h3.2"/><path d="M12 12.4s-2.2-1.25-2.2-2.75a1.25 1.25 0 0 1 2.2-.8 1.25 1.25 0 0 1 2.2.8c0 1.5-2.2 2.75-2.2 2.75z"/>',
+    chat: '<path d="M4 6.5A3.5 3.5 0 0 1 7.5 3h9A3.5 3.5 0 0 1 20 6.5v5A3.5 3.5 0 0 1 16.5 15H10l-4.5 4v-4.2A3.5 3.5 0 0 1 4 11.5z"/><path d="M8.4 7.6h7.2M8.4 10.6h4.4"/>',
+    profile: '<rect x="3" y="4.5" width="18" height="15" rx="3.2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.2c.6-1.5 1.8-2.2 3.2-2.2s2.6.7 3.2 2.2M14.5 9.4h3.4M14.5 12.6h2.6"/>',
+    tools: '<path d="M4 7.2A3.2 3.2 0 0 1 7.2 4h9.6A3.2 3.2 0 0 1 20 7.2v4.6a3.2 3.2 0 0 1-3.2 3.2H10l-4.2 3.4v-3.9A3.2 3.2 0 0 1 4 11.8z"/><path d="M12 6.9l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/>',
+    poses: '<rect x="3.5" y="5.5" width="17" height="13" rx="3"/><circle cx="8.6" cy="10" r="1.5"/><path d="M20.5 15.5l-4.2-4.2-7.6 7.2"/><path d="M17.8 3l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6z"/>',
+    bulb: '<path d="M12 3a6 6 0 0 0-3.5 10.9c.5.4.8 1 .8 1.6v.5h5.4v-.5c0-.6.3-1.2.8-1.6A6 6 0 0 0 12 3z"/><path d="M10 19.4h4M10.8 21.4h2.4"/>',
+    history: '<path d="M4.2 12a7.8 7.8 0 1 0 2.3-5.5L4 9"/><path d="M4 4.8V9h4.2"/><path d="M12 8v4.4l3 1.7"/>',
+    note: '<path d="M6 3.5h9l3 3V20a1 1 0 0 1-1.6.8L12 17.6 7.6 20.8A1 1 0 0 1 6 20z"/><path d="M9.4 8.6h5.2M9.4 12h5.2"/>',
+    flame: '<path d="M12 3.4c.8 2.8 4.8 4.5 4.8 9.2a4.8 4.8 0 0 1-9.6 0c0-1.9.9-3.3 2-4.4.3 1 .8 1.5 1.5 1.9.2-2.6.8-4.9 1.3-6.7z"/><path d="M12 20.4a2.4 2.4 0 0 0 2.4-2.4c0-1.2-1.1-1.9-2.4-3.3-1.3 1.4-2.4 2.1-2.4 3.3A2.4 2.4 0 0 0 12 20.4z"/>',
+    speaker: '<path d="M4.5 9.5v5h3.2l4.3 3.3V6.2L7.7 9.5z"/><path d="M15.4 9a4.2 4.2 0 0 1 0 6M18 6.7a7.4 7.4 0 0 1 0 10.6"/>',
+    regen: '<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4.5V9.3h-4.8"/>',
+    trash: '<path d="M4.5 7h15M9.5 7V4.6h5V7M6.5 7l.9 12.2a1.3 1.3 0 0 0 1.3 1.2h6.6a1.3 1.3 0 0 0 1.3-1.2L17.5 7"/><path d="M10.2 11v5M13.8 11v5"/>',
+    newchat: '<path d="M12 21a9 9 0 1 0-8.6-6.3L3 21l4.4-.9A9 9 0 0 0 12 21z"/><path d="M12 8v6M9 11h6"/>',
+    chevron: '<path d="M9 5l7 7-7 7"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    pencil: '<path d="M4 20l4.2-1 10.4-10.4a2 2 0 0 0-2.8-2.8L5.4 16.2z"/><path d="M14.2 6.6l2.8 2.8"/>',
+    image: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M20.5 16l-5-5-8.5 8.5"/>',
+    users: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c0-3.2 2.4-5.2 5.5-5.2s5.5 2 5.5 5.2"/><path d="M15.5 6.2a3 3 0 0 1 0 5.4M17 14.6c2 .5 3.5 2.1 3.5 4.9"/>',
+    userplus: '<circle cx="9.5" cy="8.5" r="3.2"/><path d="M3.5 19.5c0-3.2 2.5-5.2 6-5.2 1.4 0 2.6.3 3.6.8"/><path d="M18.5 13v6M15.5 16h6"/>',
+    download: '<path d="M12 4v10.5M8 11l4 4 4-4M5 19.5h14"/>',
+    shield: '<path d="M12 3.5l7 2.8v5.4c0 4.2-2.7 7.3-7 8.8-4.3-1.5-7-4.6-7-8.8V6.3z"/><path d="M9 12l2.2 2.2 4.2-4.2"/>',
+    spark: '<path d="M12 3.8l1.6 4.6 4.6 1.6-4.6 1.6L12 16.2l-1.6-4.6L5.8 10l4.6-1.6z"/><path d="M18.4 15.2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
+    loader: '<path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5"/>',
+    package: '<path d="M4.5 8.2L12 4l7.5 4.2v7.6L12 20l-7.5-4.2z"/><path d="M4.5 8.2L12 12.4l7.5-4.2M12 12.4V20"/>'
+  };
+  var POSE_ICONS = {
+    vaqueira: '<path d="M4 16.5l1.4-8.5 4.4 3.4L12 4.8l2.2 6.6 4.4-3.4L20 16.5z"/><path d="M5 19.5h14"/>',
+    dequatro: '<path d="M4 19c0-7.2 3.6-12.2 8-12.2s8 5 8 12.2"/><circle cx="12" cy="11.2" r="2.1"/><path d="M4 19h16"/>',
+    sentar: '<path d="M6 20v-8h12v8M6 12V5.5h3.2v4.8h5.6V5.5H18V12"/><path d="M4.5 20h15"/>',
+    boquete: '<path d="M4 12c2.4-3 5.2-4.2 8-4.2s5.6 1.2 8 4.2c-2.4 3-5.2 4.2-8 4.2S6.4 15 4 12z"/><path d="M4.6 12h14.8"/>',
+    frango: '<path d="M5 19.5c0-5.5 2.8-9.5 7-9.5s7 4 7 9.5"/><path d="M10.5 10.5V5.5M13.5 10.5l1.6-4.6"/><path d="M4 19.5h16"/>',
+    parede: '<path d="M5 20V4h11v16"/><path d="M5 8h11M5 12h11M5 16h11M9 4v4M12 8v4M8.5 12v4M12.5 16v4"/><path d="M16 21h4"/>',
+    '69': '<circle cx="8.6" cy="9" r="5"/><circle cx="15.4" cy="15" r="5"/><path d="M12.1 12l1.9 1.9"/>',
+    conchinha: '<path d="M19.5 14.2A8.5 8.5 0 1 1 9.8 4.5a6.8 6.8 0 0 0 9.7 9.7z"/><circle cx="7.2" cy="17.2" r="1.1"/>',
+    espelho: '<rect x="6.5" y="3" width="11" height="15" rx="5.5"/><path d="M12 18v3M9 21h6"/><path d="M10.4 8c.8-1.1 2.3-1.5 3.4-.8"/>',
+    chuveiro: '<path d="M12 3v3.2"/><path d="M6 10.5a6 6 0 0 1 12 0z"/><path d="M9 14v1.6M12 14v2.4M15 14v1.6M10.5 18.4v1.2M13.5 18.4v1.2"/>',
+    gozando: '<path d="M12 3.6l1.5 4.2 4.2.4-3.2 2.8.9 4.2L12 12.9l-3.4 2.3.9-4.2L6.3 8.2l4.2-.4z"/><path d="M5 17.6l2.2-1.4M19 17.6l-2.2-1.4M12 17.4v3"/>',
+    beijo: '<path d="M12 20s-7.4-4.2-7.4-9.4A4.2 4.2 0 0 1 12 7.5a4.2 4.2 0 0 1 7.4 3.1C19.4 15.8 12 20 12 20z"/><path d="M9 11.6c1 .8 2 1.2 3 1.2s2-.4 3-1.2"/>',
+    masturbando: '<path d="M5.5 13.5c2.3-4.4 4.3-6.4 6.5-6.4s4.2 2 6.5 6.4"/><path d="M8.2 17.5c1.2-2 2.5-3 3.8-3s2.6 1 3.8 3"/><circle cx="12" cy="20.2" r=".9"/>',
+    seios: '<circle cx="8.6" cy="11" r="5.2"/><circle cx="16.2" cy="11" r="4.2"/><path d="M3.5 21h17"/>',
+    bunda: '<path d="M12 19.5c-4.2-.4-7.5-3.4-7.5-7.4 0-3.6 3.4-6.6 7.5-6.6s7.5 3 7.5 6.6c0 4-3.3 7-7.5 7.4z"/><path d="M12 19.5c0-2.4-.7-4-2-5.2M12 19.5c0-2.4.7-4 2-5.2"/>',
+    carro: '<path d="M4 16.5v-4l2.2-4.5h11.6L20 12.5v4"/><path d="M4 12.5h16"/><circle cx="7.5" cy="17" r="1.8"/><circle cx="16.5" cy="17" r="1.8"/><path d="M9.5 8l1-2h3l1 2"/>'
+  };
+  function svgWrap(inner) {
+    return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg>';
+  }
+  function icon(name, cls) {
+    var inner = ICONS[name];
+    if (!inner) return '';
+    return '<span class="ico' + (cls ? ' ' + cls : '') + '">' + svgWrap(inner) + '</span>';
+  }
+  function poseIcon(id) {
+    return '<span class="ico">' + svgWrap(POSE_ICONS[id] || ICONS.spark) + '</span>';
+  }
+
   var toastTimer = null;
   function toast(msg) {
     var el = $('#toast');
@@ -414,20 +471,41 @@
     renderOtaPopup();
   }
 
+  function otaBytesText() {
+    var done = otaFormatBytes(ota.downloaded);
+    var total = otaFormatBytes(ota.total);
+    if (!done && !total) return '';
+    if (!total) return done;
+    return t('ota.bytes_of', { done: done || '0 B', total: total });
+  }
+
+  function otaNotesListHtml(notes) {
+    var lines = String(notes || '').split(/\r?\n/).map(function (l) {
+      return l.replace(/^\s*[-•*]\s*/, '').trim();
+    }).filter(Boolean);
+    if (!lines.length) return '';
+    return '<ul class="ota-list">' + lines.map(function (line) {
+      return '<li><span class="ota-li-ico">' + icon('spark') + '</span><span>' + esc(line) + '</span></li>';
+    }).join('') + '</ul>';
+  }
+
   function otaStatusHtml(phase) {
     if (phase === 'downloading') {
       var pct = ota.total > 0 ? Math.min(100, Math.round(ota.downloaded * 100 / ota.total)) : 0;
-      return '<div class="ota-progress"><div class="ota-progress-bar"><i id="otaBar" style="width:' + pct + '%"></i></div>' +
-        '<div class="ota-progress-text" id="otaProgressText">' + esc(t('ota.downloading', { pct: pct })) + '</div></div>';
+      return '<div class="ota-progress-box">' +
+        '<div class="ota-progress-head"><span id="otaProgressText">' + esc(t('ota.downloading', { pct: pct })) + '</span>' +
+        '<span id="otaBytes">' + esc(otaBytesText()) + '</span></div>' +
+        '<div class="ota-progress-bar"><i id="otaBar" style="width:' + pct + '%"></i></div></div>';
     }
     if (phase === 'verifying') {
-      return '<div class="ota-progress"><div class="ota-progress-bar"><i style="width:100%"></i></div>' +
-        '<div class="ota-progress-text">' + esc(t('ota.verifying')) + '</div></div>';
+      return '<div class="ota-progress-box">' +
+        '<div class="ota-progress-head"><span>' + esc(t('ota.verifying')) + '</span></div>' +
+        '<div class="ota-progress-bar"><i style="width:100%"></i></div></div>';
     }
-    if (phase === 'installing') return '<div class="ota-status info">' + esc(t('ota.installing')) + '</div>';
-    if (phase === 'installed') return '<div class="ota-status info">' + esc(t('ota.installed')) + '</div>';
-    if (phase === 'permission') return '<div class="ota-status warn">' + esc(t('ota.permission_text')) + '</div>';
-    if (phase === 'error') return '<div class="ota-status err">' + esc(t('ota.error', { err: ota.err || t('ota.err_generic') })) + '</div>';
+    if (phase === 'installing') return '<div class="ota-status info">' + icon('loader', 'ota-spin') + '<span>' + esc(t('ota.installing')) + '</span></div>';
+    if (phase === 'installed') return '<div class="ota-status info">' + icon('shield') + '<span>' + esc(t('ota.installed')) + '</span></div>';
+    if (phase === 'permission') return '<div class="ota-status warn">' + icon('shield') + '<span>' + esc(t('ota.permission_text')) + '</span></div>';
+    if (phase === 'error') return '<div class="ota-status err">' + icon('x') + '<span>' + esc(t('ota.error', { err: ota.err || t('ota.err_generic') })) + '</span></div>';
     return '';
   }
 
@@ -441,27 +519,37 @@
     var hello = name ? t('ota.hello', { name: name, version: m.versionName }) : t('ota.hello_anon', { version: m.versionName });
     var notes = otaNotes(m);
     var sizeTxt = otaFormatBytes(ota.total || m.size || 0);
-    var sizePart = sizeTxt ? ' · ' + sizeTxt : '';
     var busy = ota.phase === 'downloading' || ota.phase === 'verifying' || ota.phase === 'installing';
-    var btnLabel = ota.phase === 'permission' ? t('ota.permission_btn') : t('ota.update');
+    var btnLabel = t('ota.update');
+    if (ota.phase === 'permission') btnLabel = t('ota.permission_btn');
+    else if (ota.phase === 'downloading') btnLabel = t('ota.downloading_short');
+    else if (ota.phase === 'verifying') btnLabel = t('ota.verifying_short');
+    else if (ota.phase === 'installing') btnLabel = t('ota.installing_short');
+    var btnIcon = busy ? icon('loader', 'ota-spin') : icon(ota.phase === 'permission' ? 'shield' : 'download');
     root.innerHTML =
       '<div class="ota-back"><div class="ota-card" role="dialog" aria-modal="true">' +
-        '<div class="ota-head">' +
-          '<div class="ota-icon">✦</div>' +
-          '<div style="flex:1;min-width:0">' +
-            '<div class="ota-badge">' + esc(t('ota.badge')) + '</div>' +
+        '<div class="ota-top">' +
+          '<div class="ota-appicon"><img src="img/logo.png" alt="Holly.Ai"></div>' +
+          '<div class="ota-top-txt">' +
+            '<div class="ota-badge">' + icon('spark') + ' ' + esc(t('ota.badge')) + '</div>' +
             '<div class="ota-title">' + esc(t('ota.title')) + '</div>' +
-            '<div class="ota-ver">v' + esc(m.versionName) + sizePart + ' · code ' + esc(m.versionCode) + '</div>' +
+            '<div class="ota-hello">' + esc(hello) + '</div>' +
           '</div>' +
         '</div>' +
-        '<div class="ota-hello">' + esc(hello) + '</div>' +
-        '<div class="ota-from">' + esc(t('ota.version_line', { from: cur.versionName || '?', to: m.versionName, size: sizeTxt || '—' })) + '</div>' +
-        '<div class="ota-notes-title">' + esc(t('ota.notes_title')) + '</div>' +
-        (notes ? '<div class="ota-notes">' + esc(notes) + '</div>' : '') +
+        '<div class="ota-versions">' +
+          '<div class="ota-vbox"><small>' + esc(t('ota.current')) + '</small><b>v' + esc(cur.versionName || '?') + '</b></div>' +
+          '<div class="ota-varrow">' + icon('chevron') + '</div>' +
+          '<div class="ota-vbox new"><small>' + esc(t('ota.new_version')) + '</small><b>v' + esc(m.versionName) + '</b></div>' +
+        '</div>' +
+        '<div class="ota-meta">' +
+          (sizeTxt ? '<span class="ota-chip">' + icon('package') + ' ' + esc(sizeTxt) + '</span>' : '') +
+          '<span class="ota-chip">' + icon('shield') + ' ' + esc(t('ota.verified')) + '</span>' +
+        '</div>' +
+        (notes ? '<div class="ota-notes-title">' + esc(t('ota.notes_title')) + '</div>' + otaNotesListHtml(notes) : '') +
         otaStatusHtml(ota.phase) +
         '<div class="ota-actions">' +
-          '<button class="btn primary" id="otaUpdateBtn"' + (busy ? ' disabled' : '') + '>' + esc(btnLabel) + '</button>' +
-          '<button class="btn outline" id="otaLaterBtn">' + esc(t('ota.later')) + '</button>' +
+          '<button class="btn outline" id="otaLaterBtn">' + esc(ota.phase === 'downloading' ? t('ota.cancel') : t('ota.later')) + '</button>' +
+          '<button class="btn primary" id="otaUpdateBtn"' + (busy ? ' disabled' : '') + '>' + btnIcon + '<span>' + esc(btnLabel) + '</span></button>' +
         '</div>' +
       '</div></div>';
     root.classList.remove('hidden');
@@ -477,6 +565,8 @@
     if (bar) bar.style.width = pct + '%';
     var txt = $('#otaProgressText');
     if (txt) txt.textContent = t('ota.downloading', { pct: pct });
+    var by = $('#otaBytes');
+    if (by) by.textContent = otaBytesText();
   }
 
   function otaHidePopup() {
@@ -843,7 +933,7 @@
     if (name === 'home') renderHome();
     else if (name === 'moments') renderMoments();
     else if (name === 'chats') renderChatsList();
-    else if (name === 'imagine') { populateImgModels(); renderGallery(); }
+    else if (name === 'imagine') { populateImgModels(); renderGallery(); renderMyChars(); }
     else if (name === 'me') { fillSettingsUI(); renderMyChars(); renderAccountUI(); }
     else if (name === 'chat') { renderChatHeader(); renderMessages(); renderChatError(); renderQuickChips(); }
   }
@@ -1730,19 +1820,34 @@
   function openChatMenu(c) {
     var rec = ensureCharSessions(c.id);
     var sess = activeSession(c.id);
+    var modeLabel = t('chat.mode.' + (sess.mode || 'hot'));
+    function row(id, ic, tone, label, sub, danger) {
+      return '<button class="cm-row' + (danger ? ' danger' : '') + '" id="' + id + '">' +
+        '<span class="cm-ico' + (tone ? ' ' + tone : '') + '">' + icon(ic) + '</span>' +
+        '<span class="cm-main"><b>' + esc(label) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' +
+        '<span class="bm-arrow">' + icon('chevron') + '</span></button>';
+    }
     openModal(
-      '<h3>' + esc(t('chat.menu.title', { name: c.name })) + '</h3>' +
-      '<p>' + esc(t('chat.menu.text')) + '</p>' +
-      '<div class="menu-list">' +
-      '<button class="btn primary block" id="mNew">💬 ' + esc(t('chat.menu.new')) + '</button>' +
-      '<button class="btn outline block" id="mHistory">🗂 ' + esc(t('chat.menu.history', { n: rec.list.length })) + '</button>' +
-      '<button class="btn outline block" id="mMemory">🧠 ' + esc(t('chat.menu.memory')) + '</button>' +
-      '<button class="btn outline block" id="mMode">🔥 ' + esc(t('chat.menu.mode', { mode: t('chat.mode.' + (sess.mode || 'hot')) })) + '</button>' +
-      '<button class="btn outline block" id="mListen">🔊 ' + esc(t('chat.menu.listen')) + '</button>' +
-      '<button class="btn outline block" id="mSong">🎼 ' + esc(t('chat.menu.song')) + '</button>' +
-      '<button class="btn outline block" id="mRegen">↻ ' + esc(t('chat.menu.regen')) + '</button>' +
-      '<button class="btn outline block" id="mClear">🧹 ' + esc(t('chat.menu.clear')) + '</button>' +
-      '<button class="btn ghost block" id="mClose">' + esc(t('chat.menu.close')) + '</button>' +
+      '<div class="cm-head">' + avatarHTML(c, '') +
+        '<div style="flex:1;min-width:0"><div class="cm-name">' + esc(c.name) + '</div>' +
+        '<div class="cm-sub">' + esc(t('chat.menu.text')) + '</div></div>' +
+        '<button class="sheet-close" id="mClose" aria-label="' + esc(t('chat.menu.close')) + '">' + icon('x') + '</button>' +
+      '</div>' +
+      '<div class="cm-group-title">' + esc(t('chat.menu.group_chat')) + '</div>' +
+      '<div class="cm-list">' +
+        row('mNew', 'newchat', '', t('chat.menu.new'), t('chat.menu.new_sub')) +
+        row('mHistory', 'history', 'violet', t('chat.menu.history', { n: rec.list.length }), t('chat.menu.history_sub')) +
+        row('mMemory', 'note', 'gold', t('chat.menu.memory'), t('chat.menu.memory_sub')) +
+        row('mMode', 'flame', '', t('chat.menu.mode', { mode: modeLabel }), t('chat.menu.mode_sub')) +
+      '</div>' +
+      '<div class="cm-group-title">' + esc(t('chat.menu.group_voice')) + '</div>' +
+      '<div class="cm-list">' +
+        row('mListen', 'speaker', 'green', t('chat.menu.listen'), t('chat.menu.listen_sub')) +
+        row('mRegen', 'regen', 'violet', t('chat.menu.regen'), t('chat.menu.regen_sub')) +
+      '</div>' +
+      '<div class="cm-group-title">' + esc(t('chat.menu.group_danger')) + '</div>' +
+      '<div class="cm-list">' +
+        row('mClear', 'trash', 'danger', t('chat.menu.clear'), t('chat.menu.clear_sub'), true) +
       '</div>'
     );
     $('#mClose').onclick = closeModal;
@@ -1761,15 +1866,6 @@
     $('#mMemory').onclick = function () { openMemoryModal(c); };
     $('#mMode').onclick = function () { openModeModal(c); };
     $('#mListen').onclick = function () { closeModal(); speakLast(c); };
-    $('#mSong').onclick = function () {
-      closeModal();
-      if (state.screen === 'chat' && state.activeId === c.id) {
-        openPhone(c);
-        state.phone.app = 'music';
-        renderPhone();
-      }
-      composeSong(c);
-    };
     $('#mRegen').onclick = function () { closeModal(); regenerateLast(); };
     $('#mClear').onclick = function () {
       closeModal();
@@ -1966,6 +2062,57 @@
     box.innerHTML = quickList().map(function (q) {
       return '<button class="qchip" data-quick="' + esc(q) + '">' + esc(q) + '</button>';
     }).join('');
+  }
+
+  // Composer tools: poses + quick reply suggestions inside one crafted sheet.
+  function openToolsSheet(c) {
+    if (!c) return;
+    var poses = window.HOLLY_POSES || [];
+    var quick = quickList();
+    openModal(
+      '<div class="sheet-head">' + avatarHTML(c, '') +
+        '<div style="flex:1;min-width:0"><div class="sheet-title">' + esc(t('chat.tools_title')) + '</div>' +
+        '<div class="sheet-sub">' + esc(t('chat.tools_sub')) + '</div></div>' +
+        '<button class="sheet-close" id="toolsClose" aria-label="' + esc(t('sheet.close')) + '">' + icon('x') + '</button>' +
+      '</div>' +
+      '<div class="sheet-scroll">' +
+        '<div class="sheet-section">' +
+          '<div class="sheet-sec-head"><span class="sheet-sec-ico">' + icon('poses') + '</span><b>' + esc(t('sheet.poses')) + '</b><small>' + esc(t('sheet.poses_sub')) + '</small></div>' +
+          '<div class="pose-grid">' + poses.map(function (p) {
+            return '<button class="pose-card" data-toolpose="' + esc(p.id) + '"><span class="pose-ic">' + poseIcon(p.id) + '</span><span class="pn">' + esc(t(p.key)) + '</span></button>';
+          }).join('') + '</div>' +
+          '<button class="pose-more" id="toolCustom">' + icon('image') + ' ' + esc(t('sheet.custom')) + '</button>' +
+        '</div>' +
+        '<div class="sheet-section">' +
+          '<div class="sheet-sec-head"><span class="sheet-sec-ico suggest">' + icon('bulb') + '</span><b>' + esc(t('sheet.suggest')) + '</b><small>' + esc(t('sheet.suggest_sub')) + '</small></div>' +
+          '<div class="suggest-list">' + quick.map(function (q) {
+            return '<button class="suggest-btn" data-toolquick="' + esc(q) + '">' + icon('chat') + '<span>' + esc(q) + '</span></button>';
+          }).join('') + '</div>' +
+        '</div>' +
+      '</div>'
+    );
+    $('#toolsClose').onclick = closeModal;
+    $('#toolCustom').onclick = function () { openChatImageModal(c); };
+    $$('.pose-card', $('#modalRoot')).forEach(function (b) {
+      b.onclick = function () {
+        var pid = b.getAttribute('data-toolpose');
+        var pose = poses.filter(function (x) { return x.id === pid; })[0];
+        closeModal();
+        if (pose) runPose(c, pose, null, null);
+      };
+    });
+    $$('.suggest-btn', $('#modalRoot')).forEach(function (b) {
+      b.onclick = function () {
+        if (state.replying) { closeModal(); toast(t('toast.already_writing')); return; }
+        var q = b.getAttribute('data-toolquick') || '';
+        closeModal();
+        var inp = $('#msgInput');
+        if (!inp) return;
+        inp.value = q;
+        autoGrow(inp);
+        sendMessage();
+      };
+    });
   }
 
   // ---------- v5: moments feed ----------
@@ -2424,15 +2571,16 @@
     var box = $('#myChars');
     if (!box) return;
     if (!customChars.length) {
-      box.innerHTML = '<div class="hint" style="margin-bottom:8px">' + esc(t('me.mychars_empty')) + '</div>';
+      box.innerHTML = '<div class="my-empty">' + icon('users') + '<span>' + esc(t('me.mychars_empty')) + '</span></div>';
       return;
     }
     box.innerHTML = customChars.map(function (c) {
       return '<div class="my-char" data-open="' + esc(c.id) + '">' +
         avatarHTML(c, 'sm') +
-        '<div class="chat-row-main"><div class="chat-row-name">' + esc(c.name) + '</div>' +
+        '<div class="my-char-main"><div class="chat-row-name">' + esc(c.name) + '</div>' +
         '<div class="chat-row-last">' + esc(charBrief(c) || '') + '</div></div>' +
-        '<button class="chat-row-del" data-delchar="' + esc(c.id) + '" title="Delete character">✕</button></div>';
+        '<button class="mini-icon" data-editchar="' + esc(c.id) + '" title="' + esc(t('edit.button')) + '" aria-label="' + esc(t('edit.button')) + '">' + icon('pencil') + '</button>' +
+        '<button class="chat-row-del" data-delchar="' + esc(c.id) + '" title="' + esc(t('confirm.delete')) + '" aria-label="' + esc(t('confirm.delete')) + '">' + icon('trash') + '</button></div>';
     }).join('');
   }
 
@@ -2529,11 +2677,11 @@
     renderAccents();
     showScreen('create');
   }
-  function openEditChar(id) {
+  function openEditChar(id, from) {
     var c = null;
     for (var i = 0; i < customChars.length; i++) if (customChars[i].id === id) { c = customChars[i]; break; }
     if (!c) return;
-    state.createFrom = 'chat';
+    state.createFrom = from || 'chat';
     state.editCharId = c.id;
     state.createAvatar = /^data:image\//i.test(c.avatar || '') ? c.avatar : '';
     var acc = 0;
@@ -2701,64 +2849,100 @@
     saveChats();
   }
 
+  function charAge(c) {
+    if (c && c.age) {
+      var a = parseInt(c.age, 10);
+      if (a >= 18 && a <= 99) return a;
+    }
+    var m = String((c && c.persona) || '').match(/(\d{2})[- ]?year[- ]?old/i);
+    if (m) {
+      var n = parseInt(m[1], 10);
+      if (n >= 18 && n <= 99) return n;
+    }
+    return 0;
+  }
+
   function openProfile(id) {
     var c = getChar(id);
     if (!c) return;
-    var tags = (c.tags || []).map(function (x) { return '<span class="prof-tag">' + esc(x) + '</span>'; }).join('');
-    var av = '<div class="prof-avatar" style="background:' + charGrad(c) + '">' +
-      (c.avatar
-        ? '<img src="' + esc(c.avatar) + '" alt="" onerror="this.style.display=\'none\'">'
-        : '<span style="font-size:30px;display:flex;align-items:center;justify-content:center;height:100%">' + esc(c.emoji || '✨') + '</span>') +
-      '</div>';
     openModal(
-      '<div class="prof-head">' + av +
-        '<div><div class="prof-name">' + esc(c.name) + '</div>' +
-        '<div class="prof-sub">' + esc(t('prof.years', { n: c.age || 18 })) + ' · ' + esc(charBrief(c)) + '</div></div></div>' +
-      '<div class="prof-bio">' + esc(bioOf(c)) + '</div>' +
-      '<div style="margin-bottom:10px">' + tags + '</div>' +
-      '<div class="prof-actions">' +
-        '<button class="btn primary wide" id="pPhone">📱 ' + esc(t('prof.phone', { name: c.name })) + '</button>' +
-        '<button class="btn outline" id="pChat">' + esc(t('prof.chat', { name: c.name })) + '</button>' +
-        '<button class="btn outline" id="pImg">🖼 ' + esc(t('prof.image')) + '</button>' +
-        (c.custom ? '<button class="btn outline" id="pEdit">✏️ ' + esc(t('edit.button')) + '</button>' : '') +
+      '<div class="bot-head">' + avatarHTML(c, '') +
+        '<div style="flex:1;min-width:0"><div class="bot-name">' + esc(c.name) + '</div>' +
+        '<div class="bot-brief">' + esc(charBrief(c) || '') + '</div></div></div>' +
+      '<div class="bot-opts">' +
+        '<button class="bot-opt primary-opt" id="pPhone"><span class="bm-ico">' + icon('phone') + '</span>' +
+          '<span class="bm-txt"><b>' + esc(t('prof.opt_phone')) + '</b><small>' + esc(t('prof.opt_phone_sub')) + '</small></span>' +
+          '<span class="bm-arrow">' + icon('chevron') + '</span></button>' +
+        '<button class="bot-opt" id="pChat"><span class="bm-ico">' + icon('chat') + '</span>' +
+          '<span class="bm-txt"><b>' + esc(t('prof.opt_chat')) + '</b><small>' + esc(t('prof.opt_chat_sub')) + '</small></span>' +
+          '<span class="bm-arrow">' + icon('chevron') + '</span></button>' +
+        '<button class="bot-opt" id="pProfile"><span class="bm-ico">' + icon('profile') + '</span>' +
+          '<span class="bm-txt"><b>' + esc(t('prof.opt_profile')) + '</b><small>' + esc(t('prof.opt_profile_sub')) + '</small></span>' +
+          '<span class="bm-arrow">' + icon('chevron') + '</span></button>' +
       '</div>'
     );
-    var pEdit = $('#pEdit');
-    if (pEdit) pEdit.onclick = function () { closeModal(); openEditChar(c.id); };
+    $('#pPhone').onclick = function () { openPhone(c); };
     $('#pChat').onclick = function () {
       if (state.screen === 'chat' && state.activeId === c.id) closeModal(); else openChat(c.id);
     };
-    $('#pPhone').onclick = function () { openPhone(c); };
-    $('#pImg').onclick = function () {
-      var poses = window.HOLLY_POSES || [];
-      var pose = poses[Math.floor(Math.random() * poses.length)] || null;
-      runPose(c, pose, explicitPrompt(c, pose ? pose.prompt : 'nude selfie looking at the camera, full body'), t('prof.image'));
+    $('#pProfile').onclick = function () { openCharProfile(c); };
+  }
+
+  function openCharProfile(c) {
+    if (!c) return;
+    var age = charAge(c);
+    var meta = [{ k: t('profile.age'), v: age ? charAgeText(c) : '18+' }];
+    if (c.profession) meta.push({ k: t('profile.profession'), v: c.profession });
+    if (c.rel) meta.push({ k: t('profile.rel'), v: t('create.rel_' + c.rel) });
+    if (c.theme) meta.push({ k: t('profile.theme'), v: t('create.theme_' + c.theme) });
+    var tags = (c.tags || []).map(function (x) { return '<span class="prof-tag">' + esc(x) + '</span>'; }).join('');
+    function block(label, val) {
+      if (!val) return '';
+      return '<div class="cp-section">' + esc(label) + '</div><div class="cp-bio">' + esc(val) + '</div>';
+    }
+    var extra = block(t('profile.feels'), c.feelings) +
+      block(t('profile.moments'), c.moments) +
+      block(t('profile.scenario'), c.scenario) +
+      block(t('profile.speech'), c.speech);
+    openModal(
+      '<div class="cp-hero" style="background:' + charGrad(c) + '">' +
+        (c.avatar
+          ? '<img class="cp-photo" src="' + esc(c.avatar) + '" alt="" onerror="this.style.display=\'none\'">'
+          : '<span class="cp-emoji">' + esc(c.emoji || '✨') + '</span>') +
+        '<div class="cp-shade"></div>' +
+        '<button class="cp-close" id="cpClose" aria-label="' + esc(t('chat.menu.close')) + '">' + icon('x') + '</button>' +
+        '<div class="cp-hero-txt"><div class="cp-name">' + esc(c.name) +
+          (c.custom ? '<span class="cp-badge">' + esc(t('profile.custom_badge')) + '</span>' : '') +
+          '</div><div class="cp-brief">' + esc(charBrief(c) || '') + '</div></div>' +
+      '</div>' +
+      '<div class="cp-meta">' + meta.map(function (m) {
+        return '<div class="cell"><div class="k">' + esc(m.k) + '</div><div class="v">' + esc(m.v) + '</div></div>';
+      }).join('') + '</div>' +
+      (tags ? '<div class="cp-tags">' + tags + '</div>' : '') +
+      '<div class="cp-section">' + esc(t('profile.about', { name: c.name })) + '</div>' +
+      '<div class="cp-bio">' + esc(bioOf(c)) + '</div>' +
+      extra +
+      '<div class="cp-actions">' +
+        '<button class="btn primary" id="cpChat">' + icon('chat') + ' ' + esc(t('prof.opt_chat')) + '</button>' +
+        '<button class="btn outline" id="cpPhone">' + icon('phone') + ' ' + esc(t('prof.opt_phone')) + '</button>' +
+        (c.custom ? '<button class="btn outline wide" id="cpEdit">' + icon('pencil') + ' ' + esc(t('edit.button')) + '</button>' : '') +
+      '</div>'
+    );
+    $('#cpClose').onclick = closeModal;
+    $('#cpChat').onclick = function () {
+      if (state.screen === 'chat' && state.activeId === c.id) closeModal();
+      else { closeModal(); openChat(c.id); }
+    };
+    $('#cpPhone').onclick = function () { closeModal(); openPhone(c); };
+    var ed = $('#cpEdit');
+    if (ed) ed.onclick = function () {
+      closeModal();
+      openEditChar(c.id, state.screen === 'imagine' ? 'imagine' : 'chat');
     };
   }
 
   function openPoseModal(c) {
-    var poses = window.HOLLY_POSES || [];
-    openModal(
-      '<h3>' + esc(t('pose.title', { name: c.name })) + '</h3>' +
-      '<p>' + esc(t('pose.hint')) + '</p>' +
-      '<div class="pos-grid">' + poses.map(function (p) {
-        return '<button class="pos-btn" data-pose="' + esc(p.id) + '">' + esc(t(p.key)) + '</button>';
-      }).join('') + '</div>' +
-      '<div class="modal-actions">' +
-        '<button class="btn outline" id="poseCustom">✏️ ' + esc(t('pose.custom')) + '</button>' +
-        '<button class="btn ghost" id="poseBack">' + esc(t('imagine.back')) + '</button>' +
-      '</div>'
-    );
-    var inChat = state.screen === 'chat' && state.activeId === c.id;
-    $$('.pos-btn').forEach(function (b) {
-      b.onclick = function () {
-        var id = b.getAttribute('data-pose');
-        var pose = poses.filter(function (x) { return x.id === id; })[0];
-        if (pose) runPose(c, pose, null, null);
-      };
-    });
-    $('#poseCustom').onclick = function () { openChatImageModal(c); };
-    $('#poseBack').onclick = function () { if (inChat) closeModal(); else openProfile(c.id); };
+    openToolsSheet(c);
   }
 
   function runPose(c, pose, customPrompt, customLabel) {
@@ -3618,7 +3802,7 @@
     });
     $('#chatImagine').onclick = function () {
       var c = getChar(state.activeId);
-      if (c) openPoseModal(c);
+      if (c) openToolsSheet(c);
     };
     var qc = $('#quickChips');
     if (qc) qc.addEventListener('click', function (e) {
@@ -3649,7 +3833,7 @@
 
     // create screen
     $('#createBack').onclick = function () { showScreen(state.createFrom || 'home'); };
-    $('#meCreate').onclick = function () { openCreate('me'); };
+    if ($('#imagineCreate')) $('#imagineCreate').onclick = function () { openCreate('imagine'); };
     $('#cTagLib').addEventListener('click', function (e) {
       var chip = e.target.closest('[data-tagchip]');
       if (chip) toggleTagChip(chip.getAttribute('data-tagchip'));
@@ -3732,6 +3916,12 @@
       populateImgModels();
     });
     $('#myChars').addEventListener('click', function (e) {
+      var ed = e.target.closest('[data-editchar]');
+      if (ed) {
+        e.stopPropagation();
+        openEditChar(ed.getAttribute('data-editchar'), 'imagine');
+        return;
+      }
       var del = e.target.closest('[data-delchar]');
       if (del) {
         e.stopPropagation();

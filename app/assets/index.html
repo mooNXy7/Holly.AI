@@ -85,6 +85,17 @@
       <!-- IMAGINE -->
       <section id="screen-imagine" class="screen">
         <header class="top"><div><div class="brand" data-i18n="imagine.title">Imaginar</div><div class="brand-sub" data-i18n="imagine.sub">Estúdio de arte +18 sem censura</div></div><span class="pill nsfw" data-i18n="imagine.nsfw">NSFW ON</span></header>
+        <div class="panel chars-panel">
+          <div class="panel-title"><span class="pt-ico">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c0-3.2 2.4-5.2 5.5-5.2s5.5 2 5.5 5.2"/><path d="M15.5 6.2a3 3 0 0 1 0 5.4M17 14.6c2 .5 3.5 2.1 3.5 4.9"/></svg>
+          </span><span data-i18n="me.mychars">Meus personagens</span></div>
+          <p class="hint" data-i18n="imagine.chars_hint">Crie seus próprios bots e converse com eles. O que você criar aparece aqui e na aba Início.</p>
+          <div id="myChars" class="my-chars"></div>
+          <button class="btn primary block" id="imagineCreate" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="8.5" r="3.2"/><path d="M3.5 19.5c0-3.2 2.5-5.2 6-5.2 1.4 0 2.6.3 3.6.8"/><path d="M18.5 13v6M15.5 16h6"/></svg>
+            <span data-i18n="me.create_btn">Criar personagem</span>
+          </button>
+        </div>
         <div class="imagine-box">
           <textarea id="imgPrompt" class="textarea" rows="3" placeholder="Descreva a imagem — pessoas, pose, roupa, iluminação, clima…" data-i18n-ph="imagine.prompt_ph"></textarea>
           <div id="imgChips" class="chips small"></div>
@@ -213,14 +224,6 @@
 
         <div class="panel">
           <div class="panel-title"><span class="pt-ico">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.4l6.1-.8z"/></svg>
-          </span><span data-i18n="me.mychars">Meus personagens</span></div>
-          <div id="myChars" class="my-chars"></div>
-          <button class="btn outline block" id="meCreate" data-i18n="me.create_btn">+ Criar personagem</button>
-        </div>
-
-        <div class="panel">
-          <div class="panel-title"><span class="pt-ico">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M4 18h16"/></svg>
           </span><span data-i18n="me.ota">Atualizações</span></div>
           <p class="hint" data-i18n="me.ota_hint">O app baixa e instala novas versões sozinho, sem precisar reinstalar. Quando sair uma versão nova, um aviso aparece com Atualizar e Depois.</p>
@@ -239,7 +242,7 @@
 
         <div class="about">
           <div class="brand small">Holly<span>.Ai</span></div>
-          <p data-i18n="me.about">v5.4.0 · Só para +18 · Todos os personagens são adultos fictícios. Conversas e imagens são geradas por serviços de IA de terceiros e ficam salvas apenas no seu aparelho.</p>
+          <p data-i18n="me.about">v5.4.2 · Só para +18 · Todos os personagens são adultos fictícios. Conversas e imagens são geradas por serviços de IA de terceiros e ficam salvas apenas no seu aparelho.</p>
           <button class="btn ghost block" id="leaveApp" data-i18n="me.leave">Sair do Holly.Ai</button>
         </div>
         <div class="bottom-pad"></div>
@@ -266,7 +269,6 @@
         <div id="messages" class="messages"></div>
         <div id="typing" class="typing hidden"><span></span><span></span><span></span></div>
         <div id="chatError" class="chat-error hidden"></div>
-        <div id="quickChips" class="quick-chips"></div>
         <div class="photo-preview hidden" id="photoPreview">
           <img id="photoPreviewImg" alt="">
           <span class="photo-preview-label" data-i18n="chat.photo_sent">Foto enviada</span>
@@ -277,8 +279,8 @@
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="3.5"/><circle cx="12" cy="12.5" r="3.2"/><path d="M8 5l1.2-1.8h5.6L16 5"/></svg>
           </button>
           <input type="file" id="chatPhotoFile" accept="image/*" class="hidden">
-          <button class="round-btn ghost" id="chatImagine" title="Enviar uma imagem gerada" data-i18n-title="chat.img_title">
-            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M18.5 15.5l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z"/></svg>
+          <button class="round-btn ghost" id="chatImagine" title="Poses e respostas" data-i18n-title="chat.tools_title" aria-label="Poses e respostas">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.2A3.2 3.2 0 0 1 7.2 4h9.6A3.2 3.2 0 0 1 20 7.2v4.6a3.2 3.2 0 0 1-3.2 3.2H10l-4.2 3.4v-3.9A3.2 3.2 0 0 1 4 11.8z"/><path d="M12 6.9l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg>
           </button>
           <textarea id="msgInput" class="composer-input" rows="1" placeholder="Diga algo pra ela…" data-i18n-ph="chat.placeholder"></textarea>
           <button class="round-btn ghost continue-btn" id="chatContinue" title="Continuar a conversa" data-i18n-title="chat.continue_title" aria-label="Continuar">
@@ -438,6 +440,7 @@
 <script src="i18n_v52.js"></script>
 <script src="i18n_v53.js"></script>
 <script src="i18n_v54.js"></script>
+<script src="i18n_v55.js"></script>
 <script src="seed.js"></script>
 <script src="seed_hot.js"></script>
 <script src="seed_hot2.js"></script>

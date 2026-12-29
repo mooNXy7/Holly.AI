@@ -1,5 +1,13 @@
 # Changelog — Holly.Ai
 
+## v5.4.2 — 2026-12-29
+
+- Criação de personagens movida para a aba **Imaginar**: crie, edite e veja seus bots ali (saiu de Ajustes).
+- Compositor ganhou o botão de **Poses e respostas**: abre uma folha organizada com poses ilustradas (ícones próprios) e sugestões de resposta que enviam no toque.
+- Toque no nome do bot repaginado: **Celular**, **Conversar** e o novo **Perfil do Personagem** (foto, idade, relação, profissão, tags e história).
+- Menu de três pontinhos do chat reconstruído com ícones artesanais e seções (Conversa / Voz e resposta / Cuidado). Criação de música saiu do menu e vive só no celular do bot.
+- Popup de atualização OTA com identidade visual do app, versão atual → nova, lista do que mudou, barra de progresso com bytes e instalação automática.
+
 ## v5.4.1 — 2026-12-29
 
 - Sistema de atualização OTA automático ativado: o app agora consulta o manifesto oficial, baixa a nova versão com verificação SHA-256 e instala por cima da anterior.
