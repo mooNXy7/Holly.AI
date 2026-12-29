@@ -19,7 +19,7 @@ Todos os links abaixo apontam **sempre para a última versão publicada**:
 | Releases | https://github.com/mooNXy7/Holly.AI/releases |
 | Código | https://github.com/mooNXy7/Holly.AI |
 
-- Requisitos: Android 10+ (API 29), arm64/armv7 (APK universal), ~4,5 MB.
+- Requisitos: Android 10+ (API 29), arm64/armv7 (APK universal), ~4,6 MB.
 - O APK é assinado com a chave `holly` (fora do repositório) e verificado com `apksigner verify`.
 - Instalação manual: baixe o `.apk`, permita "instalar de fontes desconhecidas" para o navegador e abra o arquivo.
 

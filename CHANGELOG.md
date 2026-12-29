@@ -1,5 +1,13 @@
 # Changelog — Holly.Ai
 
+## v5.4.6 — 2026-12-29
+
+- Chat: mensagens agora mostram a foto do bot (esquerda) e a foto do usuário (direita) ao lado de cada balão.
+- Chat: ícone de voz em cada mensagem do personagem lê o texto em voz alta; botão de regenerar a última resposta fica no balão (saiu do menu ⋯).
+- Home: chips de categorias voltam a rolar na horizontal em uma única linha.
+- Privacidade: removidos o campo de endereço do update.json e qualquer menção/botão do GitHub no app e no site; OTA consome o manifesto oficial em `holly-ai.pages.dev/update.json`.
+- Site: dados de release e histórico passam a vir de `update.json` e `history.json` locais (sem API do GitHub).
+
 ## v5.4.5 — 2026-12-29
 
 - 26 novos bots com temas cotidianos em `seed_life.js`: Natal com sua namorada, conhecendo os pais dela, mudança para o primeiro apartamento, dia de chuva, praia, acampamento, aniversário surpresa, réveillon, cozinhando juntos, aeroporto, picnic, além de barista, livraria, florista, padaria, roommate, corrida, estudos, cachorro, feira, churrasco e mais.

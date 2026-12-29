@@ -13,7 +13,6 @@
     ageOk: false,
     lang: 'pt',
     userName: '',
-    otaUrl: '',
     textProvider: 'pollinations',
     pollModel: 'openai-fast',
     hordeTextModel: 'koboldcpp/gemma-4-31B-it-heretic',
@@ -368,8 +367,7 @@
     return { versionCode: Number(info.versionCode) || 0, versionName: String(info.versionName || '') };
   }
   function otaManifestUrl() {
-    var raw = S.otaUrl != null && S.otaUrl !== '' ? S.otaUrl : (otaConfig().manifestUrl || '');
-    return String(raw || '').trim();
+    return String(otaConfig().manifestUrl || '').trim();
   }
   function otaResolveUrl(base, rel) {
     if (!rel) return '';
@@ -1291,36 +1289,65 @@
     if (state.chatError) { state.chatError = ''; renderChatError(); }
   }
 
+  function msgAvatarHTML(c, isUser) {
+    if (isUser) {
+      if (S.userPhoto) return '<div class="msg-av user"><img src="' + esc(S.userPhoto) + '" alt=""></div>';
+      var nm = displayAccountName();
+      return '<div class="msg-av user"><span>' + esc(String(nm || 'V').charAt(0).toUpperCase()) + '</span></div>';
+    }
+    return '<div class="msg-av bot" style="background:' + charGrad(c) + '">' +
+      (c.avatar ? '<img src="' + esc(c.avatar) + '" alt="" onerror="this.style.display=\'none\'">' : '') +
+      '<span>' + esc(c.emoji || (c.name ? c.name[0] : '?')) + '</span></div>';
+  }
+
+  function msgRowHTML(c, role, inner, idx, actions) {
+    var isUser = role === 'user';
+    return '<div class="msg-row ' + (isUser ? 'user' : 'assistant') + '">' +
+      msgAvatarHTML(c, isUser) +
+      '<div class="msg ' + (isUser ? 'user' : 'assistant') + '">' + inner + (actions || '') + '</div>' +
+      '</div>';
+  }
+
   function renderMessages() {
     var c = getChar(state.activeId);
     var box = $('#messages');
     if (!box) return;
     if (!c) { box.innerHTML = ''; return; }
     var chat = chatFor(c.id);
-    box.innerHTML = chat.messages.map(function (m) {
+    var lastIdx = chat.messages.length - 1;
+    box.innerHTML = chat.messages.map(function (m, idx) {
+      var isUser = m.role === 'user';
+      var isLastAssistant = !isUser && idx === lastIdx && chat.messages.length > 1;
       if (m.type === 'image') {
         var img = m.dataUrl
           ? '<img class="msg-img" src="' + m.dataUrl + '" data-full="' + esc(m.dataUrl) + '" alt="">'
           : '<div class="msg-prompt">' + esc(t('chat.msg_image_gone')) + '</div>';
-        return '<div class="msg ' + (m.role === 'user' ? 'user' : 'assistant') + '">' +
-          (m.role !== 'user' ? '<span class="m-name">' + esc(c.name) + '</span>' : '') +
+        var innerImg = (!isUser ? '<span class="m-name">' + esc(c.name) + '</span>' : '') +
           img + '<div class="msg-prompt">' + esc(m.prompt || '') + '</div>' +
-          '<span class="msg-time">' + fmtTime(m.ts) + '</span></div>';
+          '<span class="msg-time">' + fmtTime(m.ts) + '</span>';
+        return msgRowHTML(c, m.role, innerImg, idx, '');
       }
       if (m.type === 'photo') {
         var pimg = m.dataUrl
           ? '<img class="msg-img msg-photo" src="' + esc(m.dataUrl) + '" data-full="' + esc(m.dataUrl) + '" alt="">'
           : '<div class="msg-prompt">' + esc(t('chat.photo_gone')) + '</div>';
         var pcap = m.content ? '<div class="msg-caption">' + fmtText(m.content).replace(/\n/g, '<br>') + '</div>' : '';
-        return '<div class="msg user">' + pimg + pcap + '<span class="msg-time">' + fmtTime(m.ts) + '</span></div>';
+        return msgRowHTML(c, m.role, pimg + pcap + '<span class="msg-time">' + fmtTime(m.ts) + '</span>', idx, '');
       }
-      var thought = (m.role === 'assistant' && m.thought)
+      var thought = (!isUser && m.thought)
         ? '<div class="msg-thought"><span class="thought-tag">' + esc(t('chat.thought')) + '</span>' + esc(m.thought) + '</div>'
         : '';
       var body = fmtText(m.content || '').replace(/\n/g, '<br>');
-      return '<div class="msg ' + (m.role === 'user' ? 'user' : 'assistant') + '">' +
-        (m.role !== 'user' ? '<span class="m-name">' + esc(c.name) + '</span>' : '') +
-        thought + body + '<span class="msg-time">' + fmtTime(m.ts) + '</span></div>';
+      var actions = '';
+      if (!isUser && m.content) {
+        actions = '<div class="msg-actions">' +
+          '<button class="msg-act" type="button" data-speak="' + idx + '" title="' + esc(t('chat.act_speak')) + '" aria-label="' + esc(t('chat.act_speak')) + '">' + icon('speaker') + '</button>' +
+          (isLastAssistant ? '<button class="msg-act" type="button" data-regen="1" title="' + esc(t('chat.act_regen')) + '" aria-label="' + esc(t('chat.act_regen')) + '">' + icon('regen') + '</button>' : '') +
+          '</div>';
+      }
+      return msgRowHTML(c, m.role,
+        (!isUser ? '<span class="m-name">' + esc(c.name) + '</span>' : '') +
+        thought + body + '<span class="msg-time">' + fmtTime(m.ts) + '</span>', idx, actions);
     }).join('');
     renderChatError();
     scrollBottom(false);
@@ -1822,12 +1849,14 @@
     if (!box) return;
     if (!streamEl) {
       streamEl = document.createElement('div');
-      streamEl.className = 'msg assistant streaming';
+      streamEl.className = 'msg-row assistant streaming-row';
       streamEl.id = 'streamBubble';
       box.appendChild(streamEl);
     }
     var vis = stripThoughtsForDisplay(text);
-    streamEl.innerHTML = '<span class="m-name">' + esc(c.name) + '</span>' + (vis ? fmtText(vis) : '') + '<span class="cursor-blink">▌</span>';
+    streamEl.innerHTML = msgAvatarHTML(c, false) +
+      '<div class="msg assistant streaming"><span class="m-name">' + esc(c.name) + '</span>' +
+      (vis ? fmtText(vis) : '') + '<span class="cursor-blink">▌</span></div>';
     var typing = $('#typing');
     if (typing && text) typing.classList.add('hidden');
     scrollBottom(false);
@@ -1946,7 +1975,6 @@
       '<div class="cm-group-title">' + esc(t('chat.menu.group_voice')) + '</div>' +
       '<div class="cm-list">' +
         row('mListen', 'speaker', 'green', t('chat.menu.listen'), t('chat.menu.listen_sub')) +
-        row('mRegen', 'regen', 'violet', t('chat.menu.regen'), t('chat.menu.regen_sub')) +
       '</div>' +
       '<div class="cm-group-title">' + esc(t('chat.menu.group_danger')) + '</div>' +
       '<div class="cm-list">' +
@@ -1970,7 +1998,6 @@
     $('#mPersona').onclick = function () { closeModal(); openPersonaPicker(c); };
     $('#mMode').onclick = function () { openModeModal(c); };
     $('#mListen').onclick = function () { closeModal(); speakLast(c); };
-    $('#mRegen').onclick = function () { closeModal(); regenerateLast(); };
     $('#mClear').onclick = function () {
       closeModal();
       confirmModal(t('chat.clear.title'), t('chat.clear.text', { name: c.name }), t('confirm.clear'), true, function () {
@@ -2131,16 +2158,10 @@
     var v = c && c.voice && VOICE_TUNING[c.voice] ? VOICE_TUNING[c.voice].label : 'voice.auto';
     return v;
   }
-  function speakLast(c) {
-    var chat = activeSession(c.id);
-    var list = chat.messages || [];
-    var txt = '';
-    for (var i = list.length - 1; i >= 0; i--) {
-      if (list[i] && list[i].role === 'assistant' && list[i].content) { txt = String(list[i].content); break; }
-    }
+  function speakText(c, txt) {
     if (!txt) { toast(t('chat.history.empty')); return; }
     if (!(window.HollyNative && (typeof window.HollyNative.speakBot === 'function' || typeof window.HollyNative.speak === 'function'))) { toast(t('toast.no_tts')); return; }
-    var plain = txt.replace(/\*[^*]*\*/g, ' ').replace(/["\u201c\u201d\u201e]/g, '').replace(/\s+/g, ' ').trim().slice(0, 4000);
+    var plain = String(txt).replace(/\*[^*]*\*/g, ' ').replace(/["\u201c\u201d\u201e]/g, '').replace(/\s+/g, ' ').trim().slice(0, 4000);
     var prof = voiceProfile(c);
     var natural = S.voiceNatural !== false;
     try {
@@ -2148,6 +2169,21 @@
       else window.HollyNative.speak(plain, lang());
       toast(t('toast.listening'));
     } catch (e) { toast(t('toast.no_tts')); }
+  }
+  function speakMessage(c, idx) {
+    if (!c) return;
+    var chat = activeSession(c.id);
+    var m = chat && chat.messages ? chat.messages[parseInt(idx, 10)] : null;
+    if (!m || !m.content) { toast(t('chat.history.empty')); return; }
+    speakText(c, m.content);
+  }
+  function speakLast(c) {
+    var chat = activeSession(c.id);
+    var list = chat.messages || [];
+    for (var i = list.length - 1; i >= 0; i--) {
+      if (list[i] && list[i].role === 'assistant' && list[i].content) { speakMessage(c, i); return; }
+    }
+    toast(t('chat.history.empty'));
   }
   function quickList() {
     var X = (window.HOLLY_CHAT_EXTRA || {})[lang()] || (window.HOLLY_CHAT_EXTRA || {}).pt || {};
@@ -2894,7 +2930,6 @@
 
   function fillSettingsUI() {
     if ($('#setUserName')) $('#setUserName').value = S.userName || '';
-    if ($('#setOtaUrl')) $('#setOtaUrl').value = otaManifestUrl();
     if ($('#setLang')) $('#setLang').value = lang();
     if ($('#setTextProvider')) $('#setTextProvider').value = S.textProvider || 'pollinations';
     if ($('#setPollModel')) $('#setPollModel').value = S.pollModel || 'openai-fast';
@@ -4245,6 +4280,14 @@
       if (c) openProfile(c.id);
     });
     $('#messages').addEventListener('click', function (e) {
+      var sp = e.target.closest('[data-speak]');
+      if (sp) {
+        var cNow = getChar(state.activeId);
+        if (cNow) speakMessage(cNow, sp.getAttribute('data-speak'));
+        return;
+      }
+      var rg = e.target.closest('[data-regen]');
+      if (rg) { regenerateLast(); return; }
       var img = e.target.closest('.msg-img');
       if (img) {
         var src = img.getAttribute('data-full') || img.getAttribute('src');
@@ -4313,12 +4356,7 @@
       if (f) readUserPhotoFile(f);
       e.target.value = '';
     });
-    if ($('#setOtaUrl')) $('#setOtaUrl').addEventListener('change', function (e) { S.otaUrl = String(e.target.value || '').trim(); saveSettings(); });
-    if ($('#otaCheckBtn')) $('#otaCheckBtn').onclick = function () {
-      var u = $('#setOtaUrl');
-      if (u) { S.otaUrl = String(u.value || '').trim(); saveSettings(); }
-      otaCheck(true);
-    };
+    if ($('#otaCheckBtn')) $('#otaCheckBtn').onclick = function () { otaCheck(true); };
     $('#setTextProvider').addEventListener('change', function (e) { S.textProvider = e.target.value; saveSettings(); syncProviderFields(); });
     $('#setPollModel').addEventListener('input', function (e) { S.pollModel = e.target.value.trim(); saveSettings(); });
     $('#setHordeTextModel').addEventListener('input', function (e) { S.hordeTextModel = e.target.value.trim(); saveSettings(); });
