@@ -13,8 +13,11 @@ import java.io.FileNotFoundException;
 
 // Read-only provider that exposes the downloaded OTA APK to the system package installer.
 public class OtaProvider extends ContentProvider {
-    public static final String AUTHORITY = "ai.holly.app.ota";
     public static final String APK_NAME = "update.apk";
+
+    public static String authority(Context ctx) {
+        return ctx.getPackageName() + ".ota";
+    }
     public static final String MIME_APK = "application/vnd.android.package-archive";
 
     public static File otaDir(Context ctx) {
@@ -27,10 +30,10 @@ public class OtaProvider extends ContentProvider {
         return new File(otaDir(ctx), APK_NAME);
     }
 
-    public static Uri apkUri() {
+    public static Uri apkUri(Context ctx) {
         return new Uri.Builder()
             .scheme("content")
-            .authority(AUTHORITY)
+            .authority(authority(ctx))
             .appendPath(APK_NAME)
             .build();
     }

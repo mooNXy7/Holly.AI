@@ -51,6 +51,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private volatile int speakSeq = 0;
     private volatile boolean otaCancelled = false;
     private volatile HttpURLConnection otaConn;
+    private volatile String pendingAuthLink;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -78,7 +79,14 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         s.setTextZoom(100);
 
         webView.addJavascriptInterface(new Bridge(), "HollyNative");
+        handleAuthIntent(getIntent());
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                deliverAuthLink();
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 if (url != null && url.startsWith("file:///android_asset/")) return false;
@@ -122,6 +130,34 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (webView != null) {
             webView.evaluateJavascript("window.hollyOtaResume && window.hollyOtaResume()", null);
         }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleAuthIntent(intent);
+        deliverAuthLink();
+    }
+
+    private void handleAuthIntent(Intent intent) {
+        if (intent == null) return;
+        try {
+            Uri data = intent.getData();
+            if (data == null) return;
+            String s = data.toString();
+            if (s != null && s.startsWith("hollyai://")) pendingAuthLink = s;
+        } catch (Exception ignored) {}
+    }
+
+    private void deliverAuthLink() {
+        final String link = pendingAuthLink;
+        if (link == null || link.isEmpty() || webView == null) return;
+        pendingAuthLink = null;
+        final String js = "window.hollyAuthDeepLink&&window.hollyAuthDeepLink(" + jsStr(link) + ")";
+        runOnUiThread(() -> {
+            if (webView != null) webView.evaluateJavascript(js, null);
+        });
     }
 
     @Override
@@ -527,6 +563,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
 
         @JavascriptInterface
+        public String consumeAuthLink() {
+            String link = pendingAuthLink;
+            pendingAuthLink = null;
+            return link == null ? "" : link;
+        }
+
+        @JavascriptInterface
         public void finishApp() {
             runOnUiThread(() -> finish());
         }
@@ -730,7 +773,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     if (!f.exists() || f.length() == 0) { otaResult(id, false, "missing_file"); return; }
                     if (!getPackageManager().canRequestPackageInstalls()) { otaResult(id, false, "permission"); return; }
                     Intent i = new Intent(Intent.ACTION_VIEW);
-                    i.setDataAndType(OtaProvider.apkUri(), OtaProvider.MIME_APK);
+                    i.setDataAndType(OtaProvider.apkUri(MainActivity.this), OtaProvider.MIME_APK);
                     i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
                     startActivity(i);
                     otaResult(id, true, "");

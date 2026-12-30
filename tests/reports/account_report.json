@@ -1,0 +1,83 @@
+{
+  "when": "2026-12-30T03:06:17.039Z",
+  "total": 15,
+  "passed": 15,
+  "failed": 0,
+  "results": [
+    {
+      "name": "1. parseAuthUrl extrai tokens de fragmento recovery e erros",
+      "ok": true,
+      "detail": "fragment+query+erro"
+    },
+    {
+      "name": "2. mapError traduz erros do Supabase para chaves i18n",
+      "ok": true,
+      "detail": "8 mapeamentos"
+    },
+    {
+      "name": "3. signup cria sessao, persiste holly_auth_v1 e perfil com nome",
+      "ok": true,
+      "detail": "{\"id\":\"bf79d0e2-4c7a-4851-8c6e-5f9ab7342ebd\",\"role\":\"user\",\"display\":\"QA Conta\"}"
+    },
+    {
+      "name": "4. perfil: atualiza display_name/avatar e reflete em settings locais",
+      "ok": true,
+      "detail": "display+avatar"
+    },
+    {
+      "name": "5. logout limpa sessao mas preserva dados locais",
+      "ok": true,
+      "detail": "local preservado"
+    },
+    {
+      "name": "6. login: senha errada mapeia erro; senha correta restaura sessao",
+      "ok": true,
+      "detail": "login ok"
+    },
+    {
+      "name": "7. signup duplicado retorna erro acc.err_email_taken",
+      "ok": true,
+      "detail": "duplicado bloqueado"
+    },
+    {
+      "name": "8. refresh concorrente usa mutex: 1 refresh para 5 chamadas",
+      "ok": true,
+      "detail": "refreshCalls=1"
+    },
+    {
+      "name": "9. deep link recovery adota sessao e abre modal de nova senha",
+      "ok": true,
+      "detail": "modal reset aberto"
+    },
+    {
+      "name": "10. deep link com erro/url invalida avisa link expirado",
+      "ok": true,
+      "detail": "erro tratado"
+    },
+    {
+      "name": "11. sessao expirada com refresh invalido limpa auth e sinaliza sync",
+      "ok": true,
+      "detail": "sessao limpa, dados locais intactos"
+    },
+    {
+      "name": "12. troca de senha: senha antiga falha, nova funciona",
+      "ok": true,
+      "detail": "senha trocada"
+    },
+    {
+      "name": "13. sendRecovery chama /auth/v1/recover com redirect hollyai",
+      "ok": true,
+      "detail": "/auth/v1/recover?redirect_to=hollyai%3A%2F%2Fauth-callback"
+    },
+    {
+      "name": "14. login do Owner devolve papel owner via my_role",
+      "ok": true,
+      "detail": "role=owner"
+    },
+    {
+      "name": "15. signOut limpa sessoes do dispositivo (nao derruba dados locais)",
+      "ok": true,
+      "detail": "ok"
+    }
+  ]
+}

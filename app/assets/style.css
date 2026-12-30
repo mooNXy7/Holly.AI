@@ -899,3 +899,24 @@ select.hs-native{position:absolute !important;width:1px !important;height:1px !i
 .img-done-pop .pop-badge{width:38px;height:38px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;flex:none;background:rgba(255,92,108,.12);border:1px solid rgba(255,92,108,.35);color:#ff8a95}
 @keyframes popIn{from{opacity:0;transform:translateY(8px) scale(.94)}to{opacity:1;transform:none}}
 
+
+
+/* ---------- v5.4.11: conta na nuvem ---------- */
+.acc-tabs{display:flex;gap:8px;margin:6px 0 12px}
+.acc-tab{flex:1;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-weight:650;font-size:13.5px}
+.acc-tab.active{background:var(--grad);border-color:transparent;color:#fff}
+.acc-err{margin:8px 0;padding:9px 11px;border-radius:12px;background:rgba(255,92,108,.12);border:1px solid rgba(255,92,108,.35);color:#ffb3ba;font-size:13px}
+.acc-err.acc-ok,.acc-ok{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.35);color:#a7f3d0}
+.acc-line{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.acc-email{font-size:13px;color:var(--muted);word-break:break-all}
+.acc-role{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.acc-role.owner{background:rgba(255,207,110,.14);border-color:rgba(255,207,110,.45);color:var(--gold)}
+.acc-sync{font-size:12.5px;color:var(--muted);margin:2px 0 4px;min-height:18px}
+.acc-sync.acc-ok{color:#a7f3d0}
+.acc-sync.acc-error,.acc-sync.acc-offline,.acc-sync.acc-expired{color:#ffb3ba}
+.acc-sync.acc-syncing{color:var(--pink2)}
+.acc-panel .btn.block{margin-top:8px}
+.acc-prof-top{display:flex;align-items:center;gap:12px;margin:8px 0 14px}
+.acc-prof-top .btn{flex:1;margin-top:0}
+.acc-meta{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);margin:4px 0 6px}
+.acc-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px}

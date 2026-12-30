@@ -1,0 +1,288 @@
+{
+  "when": "2026-12-30T03:08:00Z",
+  "total": 56,
+  "passed": 56,
+  "failed": 0,
+  "results": [
+    {
+      "name": "auth config: mailer_autoconfirm=true",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "auth config: redirect hollyai://auth-callback permitido",
+      "ok": true,
+      "detail": "uri_allow_list tem hollyai=True"
+    },
+    {
+      "name": "auth config: min password 6",
+      "ok": true,
+      "detail": "min=6"
+    },
+    {
+      "name": "auth config: refresh rotation",
+      "ok": true,
+      "detail": "rot=True"
+    },
+    {
+      "name": "schema: 7 tabelas privadas com RLS e policies",
+      "ok": true,
+      "detail": "{'user_settings': (4, True), 'user_personas': (4, True), 'custom_characters': (4, True), 'chat_sessions': (4, True), 'chat_messages': (4, True), 'character_likes': (4, True), 'account_migrations': (3, True)}"
+    },
+    {
+      "name": "schema: trigger single-owner existe",
+      "ok": true,
+      "detail": "[{'n': 1}]"
+    },
+    {
+      "name": "schema: profiles policies",
+      "ok": true,
+      "detail": "[{'n': 2}]"
+    },
+    {
+      "name": "owner: conta existe, unica, role owner, email confirmado",
+      "ok": true,
+      "detail": "{'email': 'monteirodelima077@gmail.com', 'role': 'owner', 'confirmed': True}"
+    },
+    {
+      "name": "owner: existe exatamente 1 owner",
+      "ok": true,
+      "detail": "[{'n': 1}]"
+    },
+    {
+      "name": "owner: profile criado",
+      "ok": true,
+      "detail": "[{'display_name': 'Owner'}]"
+    },
+    {
+      "name": "auth: signup cria conta e devolve sessao (autoconfirm)",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "auth: profile automatico com display_name",
+      "ok": true,
+      "detail": "{'id': '66cf591c-22d6-4ed0-9dd5-3a3e890a4db8', 'display_name': 'QA Alpha', 'email': 'hollyqa.6908ae44@example.com', 'avatar': None}"
+    },
+    {
+      "name": "auth: profile nao expoe campo role/plano",
+      "ok": true,
+      "detail": "['id', 'display_name', 'email', 'avatar']"
+    },
+    {
+      "name": "auth: senha curta (<6) rejeitada no servidor",
+      "ok": true,
+      "detail": "status=422 body={\"code\":422,\"error_code\":\"weak_password\",\"msg\":\"Password should be at least 6 characters.\",\"weak_password\":{\"reasons\":[\""
+    },
+    {
+      "name": "auth: signup duplicado nao entrega sessao",
+      "ok": true,
+      "detail": "{'status': 422, 'identities_len': None}"
+    },
+    {
+      "name": "auth: login com senha errada falha",
+      "ok": true,
+      "detail": "{'status': 400, 'msg': 'Invalid login credentials'}"
+    },
+    {
+      "name": "auth: login correto devolve tokens",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "auth: /user devolve uid/email",
+      "ok": true,
+      "detail": "{'status': 200, 'email_match': True}"
+    },
+    {
+      "name": "auth: user_metadata nao tem role de autorizacao",
+      "ok": true,
+      "detail": "{'provider': 'email', 'providers': ['email']}"
+    },
+    {
+      "name": "auth: refresh devolve novos tokens",
+      "ok": true,
+      "detail": "{'status': 200, 'access_changed': True, 'refresh_changed': True}"
+    },
+    {
+      "name": "auth: refresh antigo nao derruba sessao atual (rotacao)",
+      "ok": true,
+      "detail": "{'old_reuse_status': 200, 'note': 'Supabase reuse interval pode aceitar em janela curta'}"
+    },
+    {
+      "name": "auth: logout revoga access token",
+      "ok": true,
+      "detail": "{'logout': 204, 'after_status': 403}"
+    },
+    {
+      "name": "auth: login apos logout funciona",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "auth: troca de senha invalida senha antiga",
+      "ok": true,
+      "detail": "{'payload_status': 200, 'old_login': 400, 'new_login': 200}"
+    },
+    {
+      "name": "auth: recuperacao envia link para redirect hollyai://auth-callback",
+      "ok": true,
+      "detail": "{'status': 200, 'body': '{}'}"
+    },
+    {
+      "name": "auth: signup usuario B",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "rls: A insere dados proprios em todas as tabelas",
+      "ok": true,
+      "detail": "{'user_settings': 201, 'user_personas': 201, 'custom_characters': 201, 'chat_sessions': 201, 'chat_messages': 201, 'character_likes': 201, 'account_migrations': 201}"
+    },
+    {
+      "name": "rls: B nao le nenhuma linha de A (7 tabelas)",
+      "ok": true,
+      "detail": "{'user_settings': (200, 0), 'user_personas': (200, 0), 'custom_characters': (200, 0), 'chat_sessions': (200, 0), 'chat_messages': (200, 0), 'character_likes': (200, 0), 'account_migrations': (200, 0)}"
+    },
+    {
+      "name": "rls: B nao le profile de A",
+      "ok": true,
+      "detail": "{'status': 200, 'n': 0}"
+    },
+    {
+      "name": "rls: B nao insere linha com user_id de A",
+      "ok": true,
+      "detail": "{'status': 403, 'body': '{\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"new row violates row-level security policy for table \\\\\"user_person'}"
+    },
+    {
+      "name": "rls: ataque de insert de B nao criou linha para A",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "rls: B nao atualiza persona de A",
+      "ok": true,
+      "detail": "{'status': 200, 'returned': [], 'after': [{'id': 'p1', 'data': {'name': 'P1'}}]}"
+    },
+    {
+      "name": "rls: B nao apaga persona de A",
+      "ok": true,
+      "detail": "{'delete_status': 204, 'still_there': 1}"
+    },
+    {
+      "name": "rls: delete em account_migrations bloqueado (Bem como A)",
+      "ok": true,
+      "detail": "{'status': 403}"
+    },
+    {
+      "name": "rls: A nao consegue transferir linha para user_id de B",
+      "ok": true,
+      "detail": "{'status': 403, 'body': '{\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"new row violates row-level security policy for'}"
+    },
+    {
+      "name": "rls: WITH CHECK bloqueia troca de user_id no update",
+      "ok": true,
+      "detail": "{'status': 403}"
+    },
+    {
+      "name": "profiles: A atualiza display_name/avatar",
+      "ok": true,
+      "detail": "{'status': 200, 'row': [{'id': '66cf591c-22d6-4ed0-9dd5-3a3e890a4db8', 'email': 'hollyqa.6908ae44@example.com', 'display_name': 'QA Alpha 2', 'plan_id': 'free', 'plan_status': 'active', 'plan_expires_at': None, 'created_at': '2026-12-30T03:07:29.840532+00:00', 'updated_at': '2026-12-30T03:07:49.4151"
+    },
+    {
+      "name": "profiles: A nao altera plan_id (grant de coluna)",
+      "ok": true,
+      "detail": "{'status': 403, 'body': '{\"code\":\"42501\",\"details\":null,\"hint\":\"Grant the required privileges to the current role with: GRANT UPDATE ON public.pr'}"
+    },
+    {
+      "name": "profiles: A nao altera email (grant de coluna)",
+      "ok": true,
+      "detail": "{'status': 403, 'body': '{\"code\":\"42501\",\"details\":null,\"hint\":\"Grant the required privileges to the current role with: GRANT UPDATE ON public.pr'}"
+    },
+    {
+      "name": "profiles: B nao altera profile de A",
+      "ok": true,
+      "detail": "{'patch_return': [], 'after': [{'display_name': 'QA Alpha 2'}]}"
+    },
+    {
+      "name": "rls: anon sem acesso as tabelas privadas",
+      "ok": true,
+      "detail": "{'status': 401}"
+    },
+    {
+      "name": "rls: listagem de B mostra apenas linhas de B",
+      "ok": true,
+      "detail": "[{'user_id': '758d4889-ace2-4e72-9860-011a91d584cc', 'id': 'pb1'}]"
+    },
+    {
+      "name": "owner: login funciona com senha do cofre local",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "owner: JWT app_metadata.role=owner",
+      "ok": true,
+      "detail": "{'app_metadata_role': 'owner'}"
+    },
+    {
+      "name": "owner: rpc my_role = owner",
+      "ok": true,
+      "detail": "{'status': 200, 'role': '\"owner\"'}"
+    },
+    {
+      "name": "owner: RLS impede ver dados privados de B",
+      "ok": true,
+      "detail": "{'status': 200, 'n': 0}"
+    },
+    {
+      "name": "owner: nao consegue rebaixar/editar o proprio app_metadata.role",
+      "ok": true,
+      "detail": "{'put_status': 403, 'role_after': 'owner'}"
+    },
+    {
+      "name": "owner: nao le profile de B",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "owner: signup com role=owner nao vira owner",
+      "ok": true,
+      "detail": "{'status': 200, 'app_metadata_role': None}"
+    },
+    {
+      "name": "owner: my_role de C = user",
+      "ok": true,
+      "detail": "{'role': '\"user\"'}"
+    },
+    {
+      "name": "owner: C nao eleva papel via profiles",
+      "ok": true,
+      "detail": "{'status': 400, 'body': '{\"code\":\"PGRST204\",\"details\":null,\"hint\":null,\"message\":\"Could not find the \\'role\\' column of \\'profil'}"
+    },
+    {
+      "name": "owner: admin API nao cria segundo owner (trigger)",
+      "ok": true,
+      "detail": "{'status': 500, 'body': '{\"code\":\"P0001\",\"message\":\"only one owner account is allowed\"}'}"
+    },
+    {
+      "name": "owner: continua existindo exatamente 1 owner",
+      "ok": true,
+      "detail": "[{'n': 1}]"
+    },
+    {
+      "name": "schema: linhas de A existem antes do delete",
+      "ok": true,
+      "detail": "[{'p': 1, 'm': 1}]"
+    },
+    {
+      "name": "cleanup: owner unico permanece",
+      "ok": true,
+      "detail": "[{'n': 1}]"
+    },
+    {
+      "name": "cleanup: usuarios de teste removidos",
+      "ok": true,
+      "detail": "[{'n': 0}]"
+    }
+  ]
+}

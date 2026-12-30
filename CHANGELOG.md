@@ -1,5 +1,19 @@
 # Changelog — Holly.Ai
 
+## v5.4.11-test — 2026-12-30 (branch feature/holly-account)
+
+Conta na nuvem (Supabase Auth + Postgres + sincronização entre aparelhos). Build de teste separado: package `ai.holly.app.test`, label “Holly.Ai Test”, versionName `5.4.11-test`, code 21, OTA desligado, instalável ao lado do app de produção. A produção v5.4.10 (`main`) não foi alterada.
+
+- **Conta real**: cadastro com nome/e-mail/senha (mínimo 6, e-mail duplicado tratado), login, sessão persistente em `holly_auth_v1` com refresh automático e mutex para chamadas concorrentes, tratamento de sessão expirada mantendo os dados locais, logout preservando conversas/personas/arquivos locais, perfil (nome, e-mail, avatar, data de criação, UUID) e troca de senha.
+- **Recuperação de senha**: `POST /auth/v1/recover` com redirect `hollyai://auth-callback`; o app recebe o deep link (inclusive com o app já aberto), adota a sessão de recuperação e abre o modal de nova senha; link colado também funciona; erros de link expirado são traduzidos.
+- **Nuvem e RLS**: tabelas `user_settings`, `user_personas`, `custom_characters`, `chat_sessions`, `chat_messages`, `character_likes`, `account_migrations`, todas com RLS `auth.uid() = user_id` e policies separadas de select/insert/update/delete; `profiles` ganha `avatar` com update restrito a `display_name`/`avatar`. `my_role()` lê apenas `app_metadata`; trigger `enforce_single_owner_trg` garante um único Owner (`monteirodelima077@gmail.com`) e bloqueia promoção por signup/cliente.
+- **Sincronização**: push incremental por fingerprint, pull paginado por `updated_at`, tombstones via `deleted_at`, conflitos por LWW, mutex/debounce/polling, indicador de estado, modo offline com retry. Segredos e chaves de API (`accounts`, `accountEmail`, `customKey`, `hordeApiKey`, hashes) nunca são enviados; avatar vai pelo perfil; músicas do celular sincronizam em `user_settings.data.songs` com limites.
+- **Migração dos dados locais**: detecção de `holly_settings_v1`, `holly_sessions_v1`, `holly_custom_v1`, `holly_likes_v1`, `holly_songs_v1`/`holly_chats_v1`; confirmação do usuário (“Importar”/“Agora não” persistido); importação com IDs estáveis, verificação de leitura na nuvem antes de concluir, retentativa idempotente e preservação dos dados locais até a verificação.
+- **Android**: intent-filter `hollyai://auth-callback` com `onNewIntent`, ponte `HollyNative.consumeAuthLink`, authority dinâmica do `OtaProvider`.
+- **Testes executados**: 56/56 Supabase ao vivo (schema/RLS/ataques cross-user/Owner/guardas), 11/11 sincronização/migração em 4 aparelhos simulados, 15/15 cliente de conta, harness Horde OK. Relatórios em `tests/reports/`.
+- **Build de teste**: `scripts/build_test.sh` gera `dist/Holly.Ai-5.4.11-test.apk` (4.643.221 bytes, assinado, package `ai.holly.app.test`).
+- Documentação em `account-docs/` (banco, auth, sync/migração, testes, instalação do APK, configuração manual).
+
 ## v5.4.10 — 2026-12-29
 
 - Polimento: removida a barra azul de seleção de texto do navegador (mantida apenas nos campos de digitação) e o menu de contexto fora dos campos.

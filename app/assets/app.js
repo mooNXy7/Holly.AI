@@ -890,6 +890,7 @@
   }
 
   window.hollyOtaResume = function () {
+    try { if (window.HollyAccount && window.HollyAccount.onResume) window.HollyAccount.onResume(); } catch (e) {}
     if (ota.popupOpen) {
       if (ota.phase !== 'permission' || !ota.pendingPermission) return;
       var can = false;
@@ -1133,6 +1134,8 @@
       enterApp();
     }
     splashTimer = setTimeout(hideSplash, 620);
+    try { if (window.HollySync && window.HollySync.init) window.HollySync.init(); } catch (e) {}
+    try { if (window.HollyAccount && window.HollyAccount.init) window.HollyAccount.init(); } catch (e) {}
   }
 
   function showWelcome() {
@@ -1348,7 +1351,11 @@
     return (s && s.title) ? s.title : t('chat.session.untitled');
   }
   function saveChats() {
-    if (writeJSON(LS_SESSIONS, sessions)) return;
+    if (window.HollySync && window.HollySync.ensureIds) { try { window.HollySync.ensureIds(sessions); } catch (e) {} }
+    if (writeJSON(LS_SESSIONS, sessions)) {
+      if (window.HollySync && window.HollySync.onLocalChange) { try { window.HollySync.onLocalChange('chats'); } catch (e) {} }
+      return;
+    }
     var stripped = 0;
     Object.keys(sessions).forEach(function (id) {
       var rec = sessions[id];
@@ -1361,6 +1368,7 @@
     });
     if (!writeJSON(LS_SESSIONS, sessions)) toast(t('toast.storage_full'));
     else if (stripped) toast(t('toast.storage_stripped'));
+    if (window.HollySync && window.HollySync.onLocalChange) { try { window.HollySync.onLocalChange('chats'); } catch (e) {} }
   }
   function newChatSession(c, variant, mode) {
     var rec = ensureCharSessions(c.id);
@@ -2870,6 +2878,7 @@
   // ---------- settings / me ----------
   function saveSettings() {
     if (!writeJSON(LS_SETTINGS, S)) toast(t('toast.settings_error'));
+    if (window.HollySync && window.HollySync.onLocalChange) { try { window.HollySync.onLocalChange('settings'); } catch (e) {} }
   }
 
   // ---------- local account + user photo ----------
@@ -2887,6 +2896,7 @@
     return t('account.guest');
   }
   function renderAccountUI() {
+    if (window.HollyAccount && window.HollyAccount.renderAccountUI) { window.HollyAccount.renderAccountUI(); return; }
     var av = $('#userAvatar');
     var nm = displayAccountName();
     var e = accountEmail();
@@ -2905,6 +2915,7 @@
     });
   }
   function openAccountModal() {
+    if (window.HollyAccount && window.HollyAccount.openAccountModal) { window.HollyAccount.openAccountModal(); return; }
     if (accountEmail()) {
       S.accountEmail = '';
       saveSettings();
@@ -3220,7 +3231,10 @@
     var reader = new FileReader();
     reader.onload = function () {
       var raw = String(reader.result || '');
-      function done(src) { S.userPhoto = src; saveSettings(); closeModal(); renderAccountUI(); toast(t('account.photo_saved')); }
+      function done(src) {
+        S.userPhoto = src; saveSettings(); closeModal(); renderAccountUI(); toast(t('account.photo_saved'));
+        if (window.HollyAccount && window.HollyAccount.onLocalPhotoSaved) { try { window.HollyAccount.onLocalPhotoSaved(src); } catch (e) {} }
+      }
       try {
         var img = new Image();
         img.onload = function () {
@@ -3289,6 +3303,7 @@
 
   function saveCustomChars() {
     if (!writeJSON(LS_CUSTOM, customChars)) toast(t('toast.char_error'));
+    if (window.HollySync && window.HollySync.onLocalChange) { try { window.HollySync.onLocalChange('custom'); } catch (e) {} }
   }
 
   function changeLang(next) {
@@ -3808,7 +3823,7 @@
       created: Date.now()
     };
     songs[c.id] = [song].concat(charSongs(c.id)).slice(0, 20);
-    writeJSON(LS_SONGS, songs);
+    saveSongs();
     state.songBusy = false;
     if (state.phone && state.phone.charId === c.id) {
       state.phone.app = 'music';
@@ -4417,6 +4432,7 @@
       b.onclick = function () { setWelcomeTab(b.getAttribute('data-wtab')); };
     });
     if ($('#wGo')) $('#wGo').onclick = function () {
+      if (window.HollyAccount && window.HollyAccount.welcomeSubmit) { window.HollyAccount.welcomeSubmit(); return; }
       if (state.welcomeTab === 'login') {
         var em = String(($('#wLEmail') && $('#wLEmail').value) || '').trim().toLowerCase();
         var pw = String(($('#wLPass') && $('#wLPass').value) || '');
@@ -4515,7 +4531,7 @@
         e.stopPropagation();
         var key = like.getAttribute('data-mlike');
         if (likes[key]) delete likes[key]; else likes[key] = 1;
-        writeJSON(LS_LIKES, likes);
+        saveLikes();
         renderMoments();
         return;
       }
@@ -4774,6 +4790,60 @@
       e.preventDefault();
     });
   }
+
+  // ---------- cloud account/sync bridge ----------
+  function saveLikes() {
+    writeJSON(LS_LIKES, likes);
+    if (window.HollySync && window.HollySync.onLocalChange) { try { window.HollySync.onLocalChange('likes'); } catch (e) {} }
+  }
+  function saveSongs() {
+    if (!writeJSON(LS_SONGS, songs)) toast(t('toast.settings_error'));
+    if (window.HollySync && window.HollySync.onLocalChange) { try { window.HollySync.onLocalChange('songs'); } catch (e) {} }
+  }
+  function afterCloudApply() {
+    refreshChars();
+    renderHome();
+    renderChatsList();
+    renderMyChars();
+    renderPersonas();
+    renderMoments();
+    fillSettingsUI();
+    if (state.screen === 'chat') { renderChatHeader(); renderMessages(); }
+  }
+  window.HollyApp = {
+    http: http,
+    parseJSON: parseJSON,
+    t: t,
+    lang: lang,
+    esc: esc,
+    $: $,
+    $$: $$,
+    toast: toast,
+    openModal: openModal,
+    closeModal: closeModal,
+    confirmModal: confirmModal,
+    getSettings: function () { return S; },
+    getSessions: function () { return sessions; },
+    getCustomChars: function () { return customChars; },
+    getLikes: function () { return likes; },
+    getSongs: function () { return songs; },
+    saveSettings: saveSettings,
+    saveChats: saveChats,
+    saveCustomChars: saveCustomChars,
+    saveLikes: saveLikes,
+    saveSongs: saveSongs,
+    refreshChars: refreshChars,
+    renderAccountUI: renderAccountUI,
+    afterCloudApply: afterCloudApply,
+    finishOnboarding: finishOnboarding,
+    enterApp: enterApp,
+    showWelcome: showWelcome,
+    renderHome: renderHome,
+    renderChatsList: renderChatsList,
+    renderMyChars: renderMyChars,
+    renderPersonas: renderPersonas,
+    renderMoments: renderMoments
+  };
 
   // ---------- back button hook ----------
   window.hollyBack = function () {

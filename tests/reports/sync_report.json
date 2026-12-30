@@ -1,0 +1,63 @@
+{
+  "when": "2026-12-30T03:05:31.138Z",
+  "total": 11,
+  "passed": 11,
+  "failed": 0,
+  "results": [
+    {
+      "name": "1. device1 importa dados legados com confirmacao e verifica na nuvem",
+      "ok": true,
+      "detail": "{\"id\":\"s_1798599857320_sr33\",\"counts\":{\"sessions\":4,\"messages\":5,\"custom\":2,\"personas\":2,\"likes\":2,\"songs\":1}}"
+    },
+    {
+      "name": "2. import repetido e idempotente (nao duplica)",
+      "ok": true,
+      "detail": "rows stable"
+    },
+    {
+      "name": "3. device2 vazio baixa da nuvem e reconstrui dados/ids/ordem",
+      "ok": true,
+      "detail": "{\"sessions\":4,\"messages\":5,\"custom\":2,\"personas\":2,\"likes\":2,\"songs\":1}"
+    },
+    {
+      "name": "4. incremental: mensagem nova em D2 chega em D1",
+      "ok": true,
+      "detail": "msg=m_3000_hlfgm"
+    },
+    {
+      "name": "5. tombstones: apagar mensagem/curtida/sessao em D2 remove em D1",
+      "ok": true,
+      "detail": "tombstones ok"
+    },
+    {
+      "name": "6. offline + conflito LWW: push mais recente vence e converge",
+      "ok": true,
+      "detail": "convergiu para Titulo Offline D1 + msg offline"
+    },
+    {
+      "name": "7. sessao 401 vira status expired sem apagar dados locais",
+      "ok": true,
+      "detail": "local intact"
+    },
+    {
+      "name": "8. interrupcao no meio da importacao mantem local e retry idempotente",
+      "ok": true,
+      "detail": "failed -> completed, sem duplicatas"
+    },
+    {
+      "name": "9. duas importacoes simultaneas nao duplicam linhas",
+      "ok": true,
+      "detail": "{\"r1\":true,\"r2\":true}"
+    },
+    {
+      "name": "10. \"Agora nao\" deixa local_only e persiste; import manual funciona",
+      "ok": true,
+      "detail": "local_only -> manual -> novo device ok"
+    },
+    {
+      "name": "11. login offline segura dados locais e sincroniza quando volta",
+      "ok": true,
+      "detail": "offline -> online ok"
+    }
+  ]
+}
