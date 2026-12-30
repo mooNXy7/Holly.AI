@@ -1,5 +1,10 @@
 # Changelog — Holly.Ai
 
+## v5.4.12 — 2026-12-30
+
+- Aba Imaginar: corrigida a caixa de seleção de “Tamanho” (e “Modelo”) que vazava para fora da tela e permitia arrastar a tela para o lado, criando uma borda. As colunas agora usam `minmax(0,1fr)` com `min-width:0`, os botões de seleção são limitados à largura da coluna com ellipsis, e as telas bloqueiam rolagem horizontal com padding lateral respeitando a área segura.
+- Build 5.4.12 / code 22.
+
 ## v5.4.11 — 2026-12-30
 
 Conta na nuvem (Supabase Auth + Postgres + sincronização entre aparelhos). Build 5.4.11 / code 21. A versão de teste `5.4.11-test` (`ai.holly.app.test`) foi validada em paralelo antes de subir para a produção.

@@ -1,13 +1,13 @@
 {
-  "versionCode": 21,
-  "versionName": "5.4.11",
-  "apkUrl": "https://holly-ai.pages.dev/Holly.Ai-5.4.11.apk",
-  "sha256": "fcfa626a2520c542cd724d56f8c67a7e0b538ced96901dc27c9cfb9b248cf5a5",
+  "versionCode": 22,
+  "versionName": "5.4.12",
+  "apkUrl": "https://holly-ai.pages.dev/Holly.Ai-5.4.12.apk",
+  "sha256": "c8f6193dc847488c895e06957e46f15628b0f13288a999bd7f55ca84761c880e",
   "size": 4643221,
-  "releasedAt": "2026-12-30T03:37:57Z",
+  "releasedAt": "2026-12-30T12:54:15Z",
   "notes": {
-    "pt": "Conta Holly na nuvem: crie sua conta com e-mail e senha, entre em qualquer aparelho e leve suas conversas, personas, personagens, curtidas e músicas com você. Seus dados locais continuam no aparelho e a importação é confirmada por você — nada é apagado antes de verificar na nuvem. Também chegaram recuperação de senha, perfil editável (nome e avatar) e sincronização automática com modo offline.",
-    "en": "Holly Account in the cloud: create your account with e-mail and password, sign in on any device and bring your chats, personas, characters, likes and songs with you. Your local data stays on the device and the import is confirmed by you — nothing is deleted before it is verified in the cloud. Password recovery, an editable profile (name and avatar) and automatic sync with offline mode are here too.",
-    "es": "Cuenta Holly en la nube: crea tu cuenta con correo y contraseña, entra en cualquier dispositivo y lleva tus conversaciones, personas, personajes, me gusta y canciones contigo. Tus datos locales siguen en el dispositivo y la importación la confirmas tú — nada se borra antes de verificar en la nube. También llegaron la recuperación de contraseña, el perfil editable (nombre y avatar) y la sincronización automática con modo sin conexión."
+    "pt": "Correção na aba Imaginar: a caixa de seleção de Tamanho (e Modelo) não vaza mais para fora da tela, e a tela não desliza mais para o lado quando você arrasta o dedo — acabou a borda lateral. O seletor agora respeita a área segura e o texto longo é cortado com “…”.",
+    "en": "Fix in the Imagine tab: the Size (and Model) picker no longer overflows off-screen, and the screen no longer slides sideways when you drag your finger — the side border is gone. The picker now respects the safe area and long text is truncated with “…”.",
+    "es": "Corrección en la pestaña Imaginar: el selector de Tamaño (y Modelo) ya no se sale de la pantalla y la pantalla ya no se desliza hacia el lado al arrastrar el dedo — se acabó el borde lateral. El selector respeta el área segura y el texto largo se corta con “…”."
   }
 }

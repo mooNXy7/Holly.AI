@@ -11,10 +11,10 @@ body{overscroll-behavior:none}
 button,input,textarea,select{font-family:inherit;font-size:inherit;color:inherit}
 button{cursor:pointer}
 .hidden{display:none !important}
-#app{position:relative;width:100%;height:100%;max-width:560px;margin:0 auto;background:radial-gradient(1200px 600px at 80% -10%,rgba(255,77,157,.16),transparent 60%),radial-gradient(900px 600px at -20% 30%,rgba(123,92,255,.14),transparent 60%),var(--bg);overflow:hidden}
+#app{position:relative;width:100%;height:100%;max-width:min(560px,100vw);margin:0 auto;background:radial-gradient(1200px 600px at 80% -10%,rgba(255,77,157,.16),transparent 60%),radial-gradient(900px 600px at -20% 30%,rgba(123,92,255,.14),transparent 60%),var(--bg);overflow:hidden}
 #shell{height:100%;display:flex;flex-direction:column;position:relative}
 #screens{flex:1;position:relative;overflow:hidden}
-.screen{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px 0;display:none}
+.screen{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding:14px calc(16px + env(safe-area-inset-right,0px)) 0 calc(16px + env(safe-area-inset-left,0px));display:none}
 .screen.active{display:block}
 .bottom-pad{height:96px}
 
@@ -129,9 +129,12 @@ button{cursor:pointer}
 .textarea:focus,.input:focus,select:focus{border-color:rgba(255,77,157,.5)}
 select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:30px}
 option{background:#1a1129;color:#f4eefb}
-.field{margin-bottom:10px}
+.field{margin-bottom:10px;min-width:0}
 .field label{display:block;font-size:11.5px;font-weight:650;color:var(--muted);margin-bottom:5px;letter-spacing:.2px}
-.row.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.row.two>.field{min-width:0}
+.row.two .hs-btn{padding-left:10px;padding-right:10px;gap:6px;min-width:0;max-width:100%}
+.row.two select{min-width:0;max-width:100%}
 .img-status{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.3);font-size:12.5px;color:#d9cbff;display:flex;justify-content:space-between;gap:10px;align-items:center}
 .img-status button{background:none;border:none;color:var(--pink2);font-weight:700;font-size:12px}
 .img-result{margin-bottom:12px;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#000;position:relative}
@@ -862,7 +865,7 @@ html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 
 /* select do app */
 select.hs-native{position:absolute !important;width:1px !important;height:1px !important;opacity:0 !important;pointer-events:none !important;margin:0 !important;padding:0 !important;border:0 !important;overflow:hidden !important;clip:rect(0 0 0 0) !important;clip-path:inset(50%) !important}
-.hs-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;outline:none;color:var(--text);font-family:inherit;font-size:inherit;text-align:left;line-height:1.35;transition:border-color .15s ease,background .15s ease}
+.hs-btn{width:100%;max-width:100%;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;outline:none;color:var(--text);font-family:inherit;font-size:inherit;text-align:left;line-height:1.35;transition:border-color .15s ease,background .15s ease}
 .hs-btn:focus-visible,.hs-btn:active{border-color:rgba(255,77,157,.5)}
 .hs-btn .hs-val{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hs-btn .hs-chev{display:inline-flex;flex:none;color:var(--muted)}
