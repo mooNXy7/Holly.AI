@@ -1,13 +1,13 @@
 {
-  "versionCode": 20,
-  "versionName": "5.4.10",
-  "apkUrl": "https://holly-ai.pages.dev/Holly.Ai-5.4.10.apk",
-  "sha256": "b2a2a3ee56438ddcd8272850aa9b1b834ca3cca3bc169fe6ed3a6a199d99aecb",
-  "size": 4614288,
-  "releasedAt": "2026-12-29T23:55:44Z",
+  "versionCode": 21,
+  "versionName": "5.4.11",
+  "apkUrl": "https://holly-ai.pages.dev/Holly.Ai-5.4.11.apk",
+  "sha256": "fcfa626a2520c542cd724d56f8c67a7e0b538ced96901dc27c9cfb9b248cf5a5",
+  "size": 4643221,
+  "releasedAt": "2026-12-30T03:37:57Z",
   "notes": {
-    "pt": "Polimento visual: sem a barra azul de seleção de texto do navegador (campos de digitação continuam normais); os seletores (gênero, relação, voz, tema, modelo, tamanho etc.) agora abrem um seletor com a cara do Holly.Ai; nova animação de carregamento com o coração da marca nas esperas e ao trocar de aba; e a geração de imagens ganhou o botão “Segundo plano” — você continua usando o app e, quando a imagem fica pronta, aparece um aviso discreto no canto da tela.",
-    "en": "Visual polish: the browser's blue text-selection bar is gone (typing fields stay normal); every picker (gender, relationship, voice, theme, model, size and more) now opens a Holly.Ai-styled selector sheet; a new loading animation with the brand heart on waits and tab switches; and image generation now has a “Background” button — keep using the app and a small corner toast pops when the image is ready.",
-    "es": "Pulido visual: la barra azul de selección de texto del navegador ya no aparece (los campos de texto siguen normales); los selectores (género, relación, voz, tema, modelo, tamaño y más) ahora abren un selector con el estilo de Holly.Ai; nueva animación de carga con el corazón de la marca en las esperas y al cambiar de pestaña; y la generación de imágenes añadió el botón “Segundo plano” — sigues usando la app y, cuando la imagen está lista, aparece un aviso discreto en la esquina."
+    "pt": "Conta Holly na nuvem: crie sua conta com e-mail e senha, entre em qualquer aparelho e leve suas conversas, personas, personagens, curtidas e músicas com você. Seus dados locais continuam no aparelho e a importação é confirmada por você — nada é apagado antes de verificar na nuvem. Também chegaram recuperação de senha, perfil editável (nome e avatar) e sincronização automática com modo offline.",
+    "en": "Holly Account in the cloud: create your account with e-mail and password, sign in on any device and bring your chats, personas, characters, likes and songs with you. Your local data stays on the device and the import is confirmed by you — nothing is deleted before it is verified in the cloud. Password recovery, an editable profile (name and avatar) and automatic sync with offline mode are here too.",
+    "es": "Cuenta Holly en la nube: crea tu cuenta con correo y contraseña, entra en cualquier dispositivo y lleva tus conversaciones, personas, personajes, me gusta y canciones contigo. Tus datos locales siguen en el dispositivo y la importación la confirmas tú — nada se borra antes de verificar en la nube. También llegaron la recuperación de contraseña, el perfil editable (nombre y avatar) y la sincronización automática con modo sin conexión."
   }
 }

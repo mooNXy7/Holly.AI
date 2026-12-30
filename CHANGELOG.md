@@ -1,8 +1,8 @@
 # Changelog — Holly.Ai
 
-## v5.4.11-test — 2026-12-30 (branch feature/holly-account)
+## v5.4.11 — 2026-12-30
 
-Conta na nuvem (Supabase Auth + Postgres + sincronização entre aparelhos). Build de teste separado: package `ai.holly.app.test`, label “Holly.Ai Test”, versionName `5.4.11-test`, code 21, OTA desligado, instalável ao lado do app de produção. A produção v5.4.10 (`main`) não foi alterada.
+Conta na nuvem (Supabase Auth + Postgres + sincronização entre aparelhos). Build 5.4.11 / code 21. A versão de teste `5.4.11-test` (`ai.holly.app.test`) foi validada em paralelo antes de subir para a produção.
 
 - **Conta real**: cadastro com nome/e-mail/senha (mínimo 6, e-mail duplicado tratado), login, sessão persistente em `holly_auth_v1` com refresh automático e mutex para chamadas concorrentes, tratamento de sessão expirada mantendo os dados locais, logout preservando conversas/personas/arquivos locais, perfil (nome, e-mail, avatar, data de criação, UUID) e troca de senha.
 - **Recuperação de senha**: `POST /auth/v1/recover` com redirect `hollyai://auth-callback`; o app recebe o deep link (inclusive com o app já aberto), adota a sessão de recuperação e abre o modal de nova senha; link colado também funciona; erros de link expirado são traduzidos.
@@ -11,7 +11,7 @@ Conta na nuvem (Supabase Auth + Postgres + sincronização entre aparelhos). Bui
 - **Migração dos dados locais**: detecção de `holly_settings_v1`, `holly_sessions_v1`, `holly_custom_v1`, `holly_likes_v1`, `holly_songs_v1`/`holly_chats_v1`; confirmação do usuário (“Importar”/“Agora não” persistido); importação com IDs estáveis, verificação de leitura na nuvem antes de concluir, retentativa idempotente e preservação dos dados locais até a verificação.
 - **Android**: intent-filter `hollyai://auth-callback` com `onNewIntent`, ponte `HollyNative.consumeAuthLink`, authority dinâmica do `OtaProvider`.
 - **Testes executados**: 56/56 Supabase ao vivo (schema/RLS/ataques cross-user/Owner/guardas), 11/11 sincronização/migração em 4 aparelhos simulados, 15/15 cliente de conta, harness Horde OK. Relatórios em `tests/reports/`.
-- **Build de teste**: `scripts/build_test.sh` gera `dist/Holly.Ai-5.4.11-test.apk` (4.643.221 bytes, assinado, package `ai.holly.app.test`).
+- **Build de produção**: `scripts/build.sh` gera `dist/Holly.Ai-5.4.11.apk` (package `ai.holly.app`, code 21, OTA ligado). O build de teste continua disponível por `scripts/build_test.sh` (`dist/Holly.Ai-5.4.11-test.apk`, package `ai.holly.app.test`).
 - Documentação em `account-docs/` (banco, auth, sync/migração, testes, instalação do APK, configuração manual).
 
 ## v5.4.10 — 2026-12-29
