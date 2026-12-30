@@ -126,6 +126,8 @@
       var ipm = { pollinations: 'ip.pollinations', horde: 'ip.horde' };
       Array.prototype.forEach.call(ip.options, function (o) { if (ipm[o.value]) o.textContent = t(ipm[o.value]); });
     }
+    enhanceSelects();
+    syncAllSelects();
   }
   function pickLangText(c, base) {
     var v = c && c[base + '_' + lang()];
@@ -195,6 +197,7 @@
     gallery: [],
     imgBusy: false,
     imgToken: null,
+    imgJob: null,
     createFrom: 'home',
     pickingAccent: 0,
     phone: null,
@@ -298,8 +301,9 @@
     $('#modalRoot').innerHTML = '<div class="modal-back"><div class="modal">' + html + '</div></div>';
     var back = $('.modal-back');
     if (back) back.addEventListener('mousedown', function (e) { if (e.target === back) closeModal(); });
+    enhanceSelects($('.modal'));
   }
-  function closeModal() { state.phone = null; $('#modalRoot').innerHTML = ''; }
+  function closeModal() { closeSelectSheet(); state.phone = null; $('#modalRoot').innerHTML = ''; }
 
   function confirmModal(title, text, okLabel, danger, onOk) {
     openModal(
@@ -309,6 +313,171 @@
     );
     $('#mCancel').onclick = closeModal;
     $('#mOk').onclick = function () { closeModal(); onOk(); };
+  }
+
+
+  // ---------- v5.4.10: custom select sheet (app-styled) ----------
+  function selectFieldLabel(sel) {
+    var field = sel && sel.closest ? sel.closest('.field') : null;
+    var lab = field ? field.querySelector('label') : null;
+    return lab ? lab.textContent.trim() : '';
+  }
+  function selectedOptionText(sel) {
+    if (!sel || sel.selectedIndex < 0 || !sel.options || !sel.options.length) return '';
+    return sel.options[sel.selectedIndex].textContent || '';
+  }
+  function syncSelectUi(sel) {
+    if (!sel || !sel._hsBtn) return;
+    var val = sel._hsBtn.querySelector('.hs-val');
+    if (val) val.textContent = selectedOptionText(sel);
+  }
+  function syncAllSelects(root) {
+    $$('select', root || document).forEach(syncSelectUi);
+  }
+  function closeSelectSheet() {
+    var sh = $('#hsSheet');
+    if (sh && sh.parentNode) sh.parentNode.removeChild(sh);
+  }
+  function openSelectSheet(sel) {
+    closeSelectSheet();
+    if (!sel || sel.disabled) return;
+    var opts = Array.prototype.map.call(sel.options, function (o) { return { text: o.textContent || '' }; });
+    if (!opts.length) return;
+    var cur = sel.selectedIndex;
+    var title = selectFieldLabel(sel);
+    var wrap = document.createElement('div');
+    wrap.id = 'hsSheet';
+    wrap.className = 'hs-sheet-back';
+    wrap.innerHTML = '<div class="hs-sheet" role="listbox">' +
+      '<div class="hs-sheet-grip"></div>' +
+      (title ? '<div class="hs-sheet-title">' + esc(title) + '</div>' : '') +
+      '<div class="hs-sheet-list">' +
+      opts.map(function (o, i) {
+        var active = i === cur;
+        return '<button type="button" class="hs-opt' + (active ? ' active' : '') + '" role="option" aria-selected="' + (active ? 'true' : 'false') + '" data-hs-i="' + i + '">' +
+          '<span class="hs-opt-txt">' + esc(o.text) + '</span>' +
+          '<span class="hs-opt-mark"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>';
+      }).join('') +
+      '</div></div>';
+    $('#app').appendChild(wrap);
+    wrap.addEventListener('click', function (e) {
+      if (e.target === wrap) { closeSelectSheet(); return; }
+      var opt = e.target.closest ? e.target.closest('[data-hs-i]') : null;
+      if (!opt) return;
+      var i = parseInt(opt.getAttribute('data-hs-i'), 10);
+      if (!(i >= 0 && i < sel.options.length)) { closeSelectSheet(); return; }
+      sel.selectedIndex = i;
+      syncSelectUi(sel);
+      closeSelectSheet();
+      try { sel.dispatchEvent(new Event('change', { bubbles: true })); } catch (err) {}
+    });
+  }
+  function enhanceSelect(sel) {
+    if (!sel || sel._hsDone) return;
+    if (sel.id === 'setLang' || sel.classList.contains('hidden')) return;
+    sel._hsDone = true;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'hs-btn';
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.innerHTML = '<span class="hs-val"></span><span class="hs-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>';
+    sel.parentNode.insertBefore(btn, sel.nextSibling);
+    sel.classList.add('hs-native');
+    sel.setAttribute('tabindex', '-1');
+    sel.setAttribute('aria-hidden', 'true');
+    sel._hsBtn = btn;
+    var proto = window.HTMLSelectElement && Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+    if (proto && proto.get && proto.set) {
+      try {
+        Object.defineProperty(sel, 'value', {
+          configurable: true,
+          enumerable: true,
+          get: function () { return proto.get.call(this); },
+          set: function (v) { proto.set.call(this, v); syncSelectUi(this); }
+        });
+      } catch (err) {}
+    }
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      openSelectSheet(sel);
+    });
+    if (window.MutationObserver) {
+      var mo = new MutationObserver(function () {
+        if (!sel.parentNode) { mo.disconnect(); return; }
+        syncSelectUi(sel);
+      });
+      mo.observe(sel, { childList: true, subtree: true, characterData: true });
+    }
+    syncSelectUi(sel);
+  }
+  function enhanceSelects(root) {
+    $$('select', root || document).forEach(enhanceSelect);
+    syncAllSelects(root);
+  }
+
+  // ---------- v5.4.10: brand heart loader + background image job ----------
+  function heartSvg(size) {
+    var px = size || 22;
+    return '<svg viewBox="0 0 32 32" width="' + px + '" height="' + px + '" aria-hidden="true"><path d="M16 28.2S4.3 21.1 4.3 12.4A6.4 6.4 0 0 1 16 8.4a6.4 6.4 0 0 1 11.7 4c0 8.7-11.7 15.8-11.7 15.8z" fill="url(#hollyHeartGrad)"/></svg>';
+  }
+  var tabLoaderTimer = null;
+  function showTabLoader() {
+    var el = $('#hollyLoader');
+    if (!el) return;
+    el.classList.add('show');
+    if (tabLoaderTimer) clearTimeout(tabLoaderTimer);
+    tabLoaderTimer = setTimeout(function () { el.classList.remove('show'); tabLoaderTimer = null; }, 340);
+  }
+  var imgPopTimer = null;
+  function hideImgBgPill() {
+    var el = $('#imgBgPill');
+    if (el) el.classList.add('hidden');
+  }
+  function showImgBgPill() {
+    var el = $('#imgBgPill');
+    if (!el) return;
+    var tx = $('#imgBgPillText');
+    if (tx) tx.textContent = t('imagine.bg_pill');
+    el.classList.remove('hidden');
+  }
+  function hideImgDonePop() {
+    var el = $('#imgDonePop');
+    if (imgPopTimer) { clearTimeout(imgPopTimer); imgPopTimer = null; }
+    if (el) { el.classList.add('hidden'); el.innerHTML = ''; }
+  }
+  function showImgDonePop(dataUrl, prompt, err) {
+    var el = $('#imgDonePop');
+    if (!el) return;
+    if (imgPopTimer) clearTimeout(imgPopTimer);
+    if (err) {
+      el.innerHTML = '<span class="pop-badge err"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg></span>' +
+        '<span class="pop-txt"><b>' + esc(t('imagine.bg_error')) + '</b><small>' + esc(String(err).slice(0, 90)) + '</small></span>';
+      el.onclick = hideImgDonePop;
+    } else {
+      el.innerHTML = '<img class="pop-thumb" src="' + dataUrl + '" alt="">' +
+        '<span class="pop-txt"><b>' + esc(t('imagine.bg_done')) + '</b><small>' + esc(t('imagine.bg_open')) + '</small></span>';
+      el.onclick = function () { hideImgDonePop(); showScreen('imagine'); };
+    }
+    el.classList.remove('hidden');
+    imgPopTimer = setTimeout(hideImgDonePop, err ? 6500 : 9000);
+  }
+  function syncImgBusyUi() {
+    var st = $('#imgStatus');
+    var btn = $('#imgGo');
+    if (state.imgBusy && state.imgJob) {
+      if (btn) btn.disabled = true;
+      if (state.imgJob.bg) {
+        if (st) st.classList.add('hidden');
+        showImgBgPill();
+      } else {
+        hideImgBgPill();
+        if (st && !st.querySelector('.img-status-error')) st.classList.remove('hidden');
+      }
+    } else {
+      hideImgBgPill();
+      if (btn) btn.disabled = false;
+    }
   }
 
 
@@ -1026,9 +1195,14 @@
     if (name === 'home') renderHome();
     else if (name === 'moments') renderMoments();
     else if (name === 'chats') renderChatsList();
-    else if (name === 'imagine') { populateImgModels(); renderGallery(); renderMyChars(); renderPersonas(); }
+    else if (name === 'imagine') {
+      if (state.imgBusy && state.imgJob && state.imgJob.bg) state.imgJob.bg = false;
+      populateImgModels(); renderGallery(); renderMyChars(); renderPersonas();
+      syncImgBusyUi();
+    }
     else if (name === 'me') { fillSettingsUI(); renderMyChars(); renderAccountUI(); }
     else if (name === 'chat') { renderChatHeader(); renderMessages(); renderChatError(); renderQuickChips(); }
+    enhanceSelects();
   }
   // ---------- home ----------
   function charCat(c) {
@@ -2339,7 +2513,9 @@
       }).join('');
       var hexists = HORDE_IMG_MODELS.some(function (m) { return m[0] === S.hordeImgModel; });
       hsel.value = hexists ? S.hordeImgModel : HORDE_IMG_MODELS[0][0];
+      syncSelectUi(hsel);
     }
+    syncSelectUi(sel);
   }
 
   async function pollinationsImage(prompt, model, w, h, onProgress, token) {
@@ -2563,7 +2739,10 @@
   }
 
   async function imagineNow() {
-    if (state.imgBusy) return;
+    if (state.imgBusy) {
+      if (state.imgJob && state.imgJob.bg) { state.imgJob.bg = false; syncImgBusyUi(); }
+      return;
+    }
     var prompt = ($('#imgPrompt').value || '').trim();
     if (!prompt) { toast(t('imagine.empty_prompt')); return; }
     var size = $('#imgSize').value || S.imgSize || '512x768';
@@ -2571,15 +2750,27 @@
     S.imgSize = size;
     if (S.imgProvider === 'horde') S.hordeImgModel = model; else S.imgModel = model;
     saveSettings();
+    hideImgDonePop();
     state.imgBusy = true;
     state.imgToken = { cancelled: false };
+    state.imgJob = { prompt: prompt, model: model, size: size, bg: false };
     var token = state.imgToken;
     var btn = $('#imgGo');
     var st = $('#imgStatus');
     btn.disabled = true;
     st.classList.remove('hidden');
-    st.innerHTML = '<span id="imgStatusText">' + esc(t('imagine.starting')) + '</span><button id="imgCancel">' + esc(t('imagine.cancel')) + '</button>';
-    $('#imgCancel').onclick = function () { token.cancelled = true; var el = $('#imgStatusText'); if (el) el.textContent = t('imagine.cancel') + '…'; };
+    st.innerHTML = '<div class="img-status-main"><span class="holly-heart" aria-hidden="true">' + heartSvg(20) + '</span><span id="imgStatusText">' + esc(t('imagine.starting')) + '</span></div>' +
+      '<div class="img-status-actions"><button id="imgBg" type="button">' + esc(t('imagine.background')) + '</button><button id="imgCancel" type="button">' + esc(t('imagine.cancel')) + '</button></div>';
+    $('#imgBg').onclick = function () {
+      if (!state.imgJob) return;
+      state.imgJob.bg = true;
+      syncImgBusyUi();
+    };
+    $('#imgCancel').onclick = function () {
+      token.cancelled = true;
+      var el = $('#imgStatusText');
+      if (el) el.textContent = t('imagine.cancel') + '…';
+    };
     var onProgress = function (msg) {
       var el = $('#imgStatusText');
       if (el) el.textContent = msg;
@@ -2592,20 +2783,28 @@
       if (state.gallery.length > 12) state.gallery.pop();
       renderImagineResult(dataUrl, prompt);
       renderGallery();
+      if (state.screen !== 'imagine' || (state.imgJob && state.imgJob.bg)) {
+        showImgDonePop(dataUrl, prompt, null);
+      }
       ok = true;
     } catch (e) {
       var msg = (e && e.message) ? e.message : 'Image generation failed.';
       if (msg === 'Cancelled') {
-        st.classList.add('hidden');
         ok = true;
-        toast(t('toast.cancelled'));
+        if (state.screen === 'imagine' && !(state.imgJob && state.imgJob.bg)) toast(t('toast.cancelled'));
       } else {
-        st.innerHTML = '<span style="color:#ffb3ba">' + esc(msg) + '</span>';
+        if (state.screen !== 'imagine' || (state.imgJob && state.imgJob.bg)) {
+          showImgDonePop(null, null, msg);
+        }
+        st.innerHTML = '<span class="img-status-error">' + esc(msg) + '</span>';
+        if (state.screen !== 'imagine' || (state.imgJob && state.imgJob.bg)) st.classList.add('hidden');
       }
     } finally {
       state.imgBusy = false;
       state.imgToken = null;
+      state.imgJob = null;
       btn.disabled = false;
+      hideImgBgPill();
       if (ok) st.classList.add('hidden');
     }
   }
@@ -4286,7 +4485,11 @@
 
     // bottom nav
     $$('.nav-btn').forEach(function (b) {
-      b.onclick = function () { showScreen(b.getAttribute('data-tab')); };
+      b.onclick = function () {
+        var tab = b.getAttribute('data-tab');
+        if (tab !== state.screen) showTabLoader();
+        showScreen(tab);
+      };
     });
 
     // home
@@ -4438,6 +4641,11 @@
 
     // imagine
     $('#imgGo').onclick = imagineNow;
+    if ($('#imgBgPill')) $('#imgBgPill').onclick = function () {
+      if (state.imgJob) state.imgJob.bg = false;
+      if (state.screen !== 'imagine') showScreen('imagine');
+      else syncImgBusyUi();
+    };
     $('#imgChips').addEventListener('click', function (e) {
       var chip = e.target.closest('.chip');
       if (!chip) return;
@@ -4558,10 +4766,18 @@
     // lightbox
     $('#lightboxClose').onclick = hideLightbox;
     $('#lightbox').addEventListener('click', function (e) { if (e.target.id === 'lightbox') hideLightbox(); });
+
+    // v5.4.10: sem menu de contexto/seleção nativa fora dos campos de texto
+    document.addEventListener('contextmenu', function (e) {
+      var tgt = e.target;
+      if (tgt && tgt.closest && tgt.closest('input,textarea')) return;
+      e.preventDefault();
+    });
   }
 
   // ---------- back button hook ----------
   window.hollyBack = function () {
+    if ($('#hsSheet')) { closeSelectSheet(); return; }
     if (ota.popupOpen) { otaLater(); return; }
     if ($('#modalRoot').innerHTML) { state.phone = null; closeModal(); return; }
     if (!$('#lightbox').classList.contains('hidden')) { hideLightbox(); return; }

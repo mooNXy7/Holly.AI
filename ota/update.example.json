@@ -1,13 +1,13 @@
 {
-  "versionCode": 19,
-  "versionName": "5.4.9",
-  "apkUrl": "https://holly-ai.pages.dev/Holly.Ai-5.4.9.apk",
-  "sha256": "844a50136d7f480403fa76fc84904b8a859f6634e8ca2e68d8729b4879ba1d4b",
-  "size": 4610192,
-  "releasedAt": "2026-12-29T22:59:25Z",
+  "versionCode": 20,
+  "versionName": "5.4.10",
+  "apkUrl": "https://holly-ai.pages.dev/Holly.Ai-5.4.10.apk",
+  "sha256": "b2a2a3ee56438ddcd8272850aa9b1b834ca3cca3bc169fe6ed3a6a199d99aecb",
+  "size": 4614288,
+  "releasedAt": "2026-12-29T23:55:44Z",
   "notes": {
-    "pt": "Tela cheia: a mudança imersiva da 5.4.8 foi revertida — o layout volta a ser o da 5.4.7, com barra de status e navegação visíveis e nada solto na tela.\nEstúdio de imagens (AI Horde): mantida a correção do erro “A imagem gerada veio vazia”. A imagem chega em base64 direto na resposta do Horde (sem depender do link do R2), o app aceita link, base64 ou data URL e a consulta de status agora espera mais entre tentativas quando o Horde limita (429/5xx).",
-    "en": "Fullscreen: the immersive change from 5.4.8 was reverted — the layout is back to 5.4.7, with status and navigation bars visible and nothing floating out of place.\nImage studio (AI Horde): kept the “Generated image came back empty” fix. The image arrives as base64 straight in Horde's response (no R2 link dependency), the app accepts a link, base64 or data URL, and the status check now backs off between retries when Horde rate-limits (429/5xx).",
-    "es": "Pantalla completa: se revirtió el cambio inmersivo de la 5.4.8 — el diseño vuelve al de la 5.4.7, con barra de estado y navegación visibles y nada descolocado.\nEstudio de imágenes (AI Horde): se mantiene la corrección de “La imagen generada llegó vacía”. La imagen llega en base64 directo en la respuesta de Horde (sin depender del enlace de R2), la app acepta enlace, base64 o data URL y la consulta de estado ahora espera más entre reintentos cuando Horde limita (429/5xx)."
+    "pt": "Polimento visual: sem a barra azul de seleção de texto do navegador (campos de digitação continuam normais); os seletores (gênero, relação, voz, tema, modelo, tamanho etc.) agora abrem um seletor com a cara do Holly.Ai; nova animação de carregamento com o coração da marca nas esperas e ao trocar de aba; e a geração de imagens ganhou o botão “Segundo plano” — você continua usando o app e, quando a imagem fica pronta, aparece um aviso discreto no canto da tela.",
+    "en": "Visual polish: the browser's blue text-selection bar is gone (typing fields stay normal); every picker (gender, relationship, voice, theme, model, size and more) now opens a Holly.Ai-styled selector sheet; a new loading animation with the brand heart on waits and tab switches; and image generation now has a “Background” button — keep using the app and a small corner toast pops when the image is ready.",
+    "es": "Pulido visual: la barra azul de selección de texto del navegador ya no aparece (los campos de texto siguen normales); los selectores (género, relación, voz, tema, modelo, tamaño y más) ahora abren un selector con el estilo de Holly.Ai; nueva animación de carga con el corazón de la marca en las esperas y al cambiar de pestaña; y la generación de imágenes añadió el botón “Segundo plano” — sigues usando la app y, cuando la imagen está lista, aparece un aviso discreto en la esquina."
   }
 }

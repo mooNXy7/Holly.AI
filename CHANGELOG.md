@@ -1,5 +1,13 @@
 # Changelog — Holly.Ai
 
+## v5.4.10 — 2026-12-29
+
+- Polimento: removida a barra azul de seleção de texto do navegador (mantida apenas nos campos de digitação) e o menu de contexto fora dos campos.
+- Seletores com a identidade do app: todos os `<select>` visíveis viram um botão estilizado que abre uma folha de opções em gradiente (criar personagem, persona, estúdio de imagens, chat de imagem, ajustes de provedor/modelo).
+- Geração de imagens: botão “Segundo plano” no status; a geração continua enquanto você usa o app, um chip discreto no canto mostra o andamento e um pop-up pequeno avisa quando a imagem fica pronta (toque para abrir no Estúdio).
+- Nova animação de carregamento com o coração da marca (gradiente rosa/roxo) no status de geração, no chip de segundo plano e na troca de abas.
+- Build 5.4.10 / code 20.
+
 ## v5.4.9 — 2026-12-29
 
 - Tela cheia: revertida a mudança imersiva da 5.4.8. O app volta ao layout da 5.4.7 (barras de sistema visíveis, sem elementos soltos).
