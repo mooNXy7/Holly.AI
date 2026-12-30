@@ -72,7 +72,7 @@
     ['#8b5cf6', '#ec4899']
   ];
 
-  var CHIP_DEFS = ['all', 'girlfriend', 'everyday', 'hot', 'nudes', 'romance', 'mafia', 'vampire', 'fantasy', 'mine'];
+  var CHIP_DEFS = ['all', 'girlfriend', 'everyday', 'romance', 'mafia', 'vampire', 'fantasy', 'mine', 'adult'];
 
   // ---------- i18n ----------
   function lang() {
@@ -174,14 +174,17 @@
   function buildChars() {
     var legacy = (window.HOLLY_SEED || []).map(function (c) {
       var tr = (window.HOLLY_PT_LEGACY || {})[c.id];
-      var copy = Object.assign({ builtin: true }, c);
+      var copy = Object.assign({ rating: 'casual', builtin: true }, c);
       if (tr) {
         if (tr.brief_pt) copy.brief_pt = tr.brief_pt;
         if (tr.greeting_pt) copy.greeting_pt = tr.greeting_pt;
       }
       return copy;
     });
-    var hot = (window.HOLLY_HOT || []).map(function (c) { return Object.assign({ builtin: true }, c); });
+    var hot = (window.HOLLY_HOT || []).map(function (c) {
+      return Object.assign({ rating: c.rating === 'casual' ? 'casual' : 'adult', builtin: true }, c);
+    });
+    customChars.forEach(function (c) { if (c.rating !== 'adult') c.rating = 'casual'; });
     seedChars = hot.concat(legacy);
     chars = seedChars.concat(customChars);
   }
@@ -1193,7 +1196,7 @@
     state.screen = name;
     $$('.screen').forEach(function (el) { el.classList.toggle('active', el.id === 'screen-' + name); });
     var nav = $('#bottomNav');
-    nav.style.display = (name === 'chat' || name === 'create' || name === 'persona') ? 'none' : 'flex';
+    nav.style.display = (name === 'chat' || name === 'create' || name === 'persona' || name === 'settings') ? 'none' : 'flex';
     $$('.nav-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === name); });
     if (name === 'home') renderHome();
     else if (name === 'moments') renderMoments();
@@ -1203,30 +1206,32 @@
       populateImgModels(); renderGallery(); renderMyChars(); renderPersonas();
       syncImgBusyUi();
     }
-    else if (name === 'me') { fillSettingsUI(); renderMyChars(); renderAccountUI(); }
+    else if (name === 'me') { fillSettingsUI(); renderMyChars(); renderPersonas(); renderAccountUI(); }
+    else if (name === 'settings') { fillSettingsUI(); }
     else if (name === 'chat') { renderChatHeader(); renderMessages(); renderChatError(); renderQuickChips(); }
     enhanceSelects();
   }
   // ---------- home ----------
   function charCat(c) {
     if (c.custom) return 'mine';
+    if (c.rating === 'adult') return 'adult';
     if (c.cat) return c.cat;
     var tags = (c.tags || []).map(function (x) { return String(x).toLowerCase(); }).join(' ');
     if (tags.indexOf('mafia') >= 0) return 'mafia';
     if (tags.indexOf('vampire') >= 0) return 'vampire';
     if (tags.indexOf('fantasy') >= 0) return 'fantasy';
-    if (tags.indexOf('romance') >= 0 || tags.indexOf('sweet') >= 0) return 'romance';
-    if (tags.indexOf('naughty') >= 0) return 'hot';
-    return 'other';
+    if (tags.indexOf('slice of life') >= 0 || tags.indexOf('roommate') >= 0) return 'everyday';
+    return 'romance';
   }
   // a character can belong to more than one category (c.cat + optional c.cats)
   function charCats(c) {
     if (c && c.custom) return ['mine'];
+    if (c && c.rating === 'adult') return ['adult'];
     var out = [];
     if (c && Array.isArray(c.cats)) {
       for (var i = 0; i < c.cats.length; i++) {
         var k = c.cats[i];
-        if (k && out.indexOf(k) < 0) out.push(k);
+        if (k && out.indexOf(k) < 0 && k !== 'hot' && k !== 'nudes') out.push(k);
       }
     }
     var base = charCat(c);
@@ -1239,14 +1244,19 @@
     if (!box) return;
     if (CHIP_DEFS.indexOf(state.filterTag) < 0) state.filterTag = 'all';
     box.innerHTML = CHIP_DEFS.map(function (id) {
-      return '<button class="chip' + (state.filterTag === id ? ' active' : '') + '" data-tag="' + id + '">' + esc(t('chip.' + id)) + '</button>';
+      var cls = 'chip' + (state.filterTag === id ? ' active' : '') + (id === 'adult' ? ' chip-adult' : '');
+      return '<button class="' + cls + '" data-tag="' + id + '">' + esc(t('chip.' + id)) + '</button>';
     }).join('');
   }
 
   function matchesFilter(c) {
     var f = state.filterTag;
-    if (f === 'mine') { if (!c.custom) return false; }
-    else if (f !== 'all') {
+    var adult = c.rating === 'adult';
+    if (f === 'adult') { if (!adult) return false; }
+    else if (f === 'mine') { if (!c.custom) return false; }
+    else if (f === 'all') { if (adult) return false; }
+    else {
+      if (adult) return false;
       if (charCats(c).indexOf(f) < 0) return false;
     }
     var q = state.search.trim().toLowerCase();
@@ -1275,6 +1285,7 @@
         (c.avatar ? '<img src="' + esc(c.avatar) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '') +
         '<div class="card-shade"></div>' +
         (badge ? '<div class="card-badge">' + esc(badge) + '</div>' : '') +
+        '<div class="card-rating ' + (c.rating === 'adult' ? 'adult' : 'casual') + '">' + esc(t('tag.' + (c.rating === 'adult' ? 'adult' : 'casual'))) + '</div>' +
         '<div class="card-info"><div class="card-name">' + esc(c.name) + '</div>' +
         '<div class="card-brief">' + esc(charBrief(c)) + '</div></div>' +
         '</div></article>';
@@ -3136,7 +3147,7 @@
       saveSettings();
       renderPersonas();
       toast(t('persona.saved'));
-      showScreen('imagine');
+      showScreen('me');
       return;
     }
     var p = Object.assign({ id: 'persona_' + Date.now() + '_' + Math.floor(Math.random() * 1000), createdAt: Date.now() }, fields);
@@ -3145,7 +3156,7 @@
     saveSettings();
     renderPersonas();
     toast(t('persona.created'));
-    showScreen('imagine');
+    showScreen('me');
   }
   function setDefaultPersona(id) {
     S.activePersonaId = id || '';
@@ -3204,7 +3215,7 @@
       '<button class="btn ghost" id="ppClose">' + esc(t('chat.menu.close')) + '</button></div>'
     );
     $('#ppClose').onclick = closeModal;
-    $('#ppManage').onclick = function () { closeModal(); showScreen('imagine'); };
+    $('#ppManage').onclick = function () { closeModal(); showScreen('me'); };
     $$('.persona-pick').forEach(function (el) {
       el.onclick = function (e) {
         var star = e.target.closest('[data-setdefault]');
@@ -3610,7 +3621,8 @@
   function openCharProfile(c) {
     if (!c) return;
     var age = charAge(c);
-    var meta = [{ k: t('profile.age'), v: age ? charAgeText(c) : '18+' }];
+    var meta = [{ k: t('profile.rating'), v: t(c.rating === 'adult' ? 'tag.adult' : 'tag.casual') }];
+    meta.push({ k: t('profile.age'), v: age ? charAgeText(c) : '18+' });
     if (c.profession) meta.push({ k: t('profile.profession'), v: c.profession });
     if (c.rel) meta.push({ k: t('profile.rel'), v: t('create.rel_' + c.rel) });
     if (c.theme) meta.push({ k: t('profile.theme'), v: t('create.theme_' + c.theme) });
@@ -3656,7 +3668,8 @@
     var ed = $('#cpEdit');
     if (ed) ed.onclick = function () {
       closeModal();
-      openEditChar(c.id, state.screen === 'imagine' ? 'imagine' : 'chat');
+      var from = (state.screen === 'imagine') ? 'imagine' : (state.screen === 'me' ? 'me' : 'chat');
+      openEditChar(c.id, from);
     };
   }
 
@@ -4460,7 +4473,7 @@
     };
     // personas
     if ($('#personaCreate')) $('#personaCreate').onclick = function () { openPersonaEditor(null); };
-    if ($('#personaBack')) $('#personaBack').onclick = function () { showScreen('imagine'); };
+    if ($('#personaBack')) $('#personaBack').onclick = function () { showScreen('me'); };
     if ($('#pSave')) $('#pSave').onclick = savePersona;
     if ($('#pPickPhoto')) $('#pPickPhoto').onclick = function () { var f = $('#pPhotoFile'); if (f) f.click(); };
     if ($('#pRemovePhoto')) $('#pRemovePhoto').onclick = function () { state.personaPhoto = ''; updatePersonaPhotoPreview(); };
@@ -4630,7 +4643,9 @@
 
     // create screen
     $('#createBack').onclick = function () { showScreen(state.createFrom || 'home'); };
-    if ($('#imagineCreate')) $('#imagineCreate').onclick = function () { openCreate('imagine'); };
+    if ($('#imagineCreate')) $('#imagineCreate').onclick = function () { openCreate('me'); };
+    if ($('#openSettings')) $('#openSettings').onclick = function () { showScreen('settings'); };
+    if ($('#settingsBack')) $('#settingsBack').onclick = function () { showScreen('me'); };
     $('#cTagLib').addEventListener('click', function (e) {
       var chip = e.target.closest('[data-tagchip]');
       if (chip) toggleTagChip(chip.getAttribute('data-tagchip'));
@@ -4730,7 +4745,7 @@
       var ed = e.target.closest('[data-editchar]');
       if (ed) {
         e.stopPropagation();
-        openEditChar(ed.getAttribute('data-editchar'), 'imagine');
+        openEditChar(ed.getAttribute('data-editchar'), 'me');
         return;
       }
       var del = e.target.closest('[data-delchar]');
@@ -4851,7 +4866,8 @@
     if (ota.popupOpen) { otaLater(); return; }
     if ($('#modalRoot').innerHTML) { state.phone = null; closeModal(); return; }
     if (!$('#lightbox').classList.contains('hidden')) { hideLightbox(); return; }
-    if (state.screen === 'persona') { showScreen('imagine'); return; }
+    if (state.screen === 'settings') { showScreen('me'); return; }
+    if (state.screen === 'persona') { showScreen('me'); return; }
     if (state.screen === 'chat' || state.screen === 'create') {
       showScreen(state.screen === 'chat' ? 'chats' : (state.createFrom || 'home'));
       return;

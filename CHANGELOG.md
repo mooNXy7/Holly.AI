@@ -1,5 +1,17 @@
 # Changelog — Holly.Ai
 
+## v5.5.0 — 2026-12-30
+
+- **Classificação dos 103 bots**: cada personagem recebeu `rating` (`casual` = 48, `adult` = 55). `more-mika-idol` ficou como Casual.
+- **Início**: abre mostrando só bots casuais. Chips reorganizados: Todos, Namoradas, Dia a dia, Romance, Máfia, Vampiro, Fantasia, Meus e **+18** (só bots adultos). Categorias antigas "Safados"/"Nudes" saíram da barra.
+- **Tag visível**: todo card mostra `Casual` ou `+18`; o perfil do personagem também exibe a faixa.
+- **Fotos dos bots casuais**: as 5 imagens explícitas de bots casuais foram substituídas por retratos SFW (Polybuzz), mantendo 512×768 JPEG.
+- **Aba "Eu"**: a antiga aba Ajustes virou Eu, com ícone de boneco no mesmo padrão da barra inferior. Perfil no topo, contas logo abaixo, "Seu perfil" (nome), e a área do usuário com **Minhas personas** e **Meus personagens**.
+- **Configurações**: nova tela aberta pela engrenagem no canto superior direito da aba Eu. Reúne Idiomas, Voz dos personagens, Estúdio de imagens, Cérebro do chat, Atualizações, Dados e Sobre/Sair. Nada foi apagado nem duplicado.
+- **Estúdio de imagens**: a aba Imaginar ficou só com a geração e a galeria.
+- **Idiomas**: novas chaves pt/en/es para a navegação e telas reorganizadas.
+- Build 5.5.0 / code 23.
+
 ## v5.4.12 — 2026-12-30
 
 - Aba Imaginar: corrigida a caixa de seleção de “Tamanho” (e “Modelo”) que vazava para fora da tela e permitia arrastar a tela para o lado, criando uma borda. As colunas agora usam `minmax(0,1fr)` com `min-width:0`, os botões de seleção são limitados à largura da coluna com ellipsis, e as telas bloqueiam rolagem horizontal com padding lateral respeitando a área segura.

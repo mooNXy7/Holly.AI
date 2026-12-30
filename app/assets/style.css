@@ -923,3 +923,41 @@ select.hs-native{position:absolute !important;width:1px !important;height:1px !i
 .acc-prof-top .btn{flex:1;margin-top:0}
 .acc-meta{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);margin:4px 0 6px}
 .acc-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px}
+
+/* ---------- v5.5.0-test: Eu, Configurações e faixas ---------- */
+.gear-btn{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,77,157,.35);background:linear-gradient(135deg,rgba(255,77,157,.2),rgba(123,92,255,.2));color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none;box-shadow:0 6px 18px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.14);transition:transform .12s ease, filter .18s ease}
+.gear-btn:active{transform:scale(.94);filter:brightness(1.12)}
+.gear-btn svg{display:block}
+.me-top,.set-top{align-items:center}
+.set-top-txt{flex:1;min-width:0;text-align:center}
+.set-top .brand,.set-top .brand-sub{justify-content:center}
+
+.me-screen .profile-panel{margin-bottom:16px}
+.me-user-area{margin-top:2px}
+.section-head{display:flex;align-items:center;gap:10px;margin:4px 2px 10px}
+.section-kicker{font-size:11px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;flex:none}
+.section-line{flex:1;height:1px;background:linear-gradient(90deg,rgba(255,77,157,.4),rgba(123,92,255,.12),transparent)}
+
+.me-screen .personas-panel,.me-screen .chars-panel{position:relative;overflow:hidden}
+.me-screen .personas-panel::before,.me-screen .chars-panel::before{content:"";position:absolute;right:-46px;top:-56px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,rgba(255,77,157,.16),transparent 68%);pointer-events:none}
+.me-screen .personas-panel .panel-title .pt-ico{background:rgba(255,77,157,.12);border-color:rgba(255,77,157,.32);color:var(--pink2)}
+.me-screen .chars-panel .panel-title .pt-ico{background:rgba(255,207,110,.12);border-color:rgba(255,207,110,.32);color:var(--gold)}
+.me-screen .personas-panel .btn.primary,.me-screen .chars-panel .btn.primary{margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px}
+
+.set-group-title{font-size:10.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--dim);margin:16px 4px 8px}
+.set-group-title:first-of-type{margin-top:2px}
+.set-screen .panel{padding:15px}
+.set-screen .panel .check-row{margin-top:4px}
+.set-screen .about{margin-top:18px}
+
+.card-rating{position:absolute;top:8px;right:8px;font-size:9.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;padding:3px 8px;border-radius:999px;backdrop-filter:blur(8px);z-index:4;line-height:1.25;border:1px solid transparent}
+.card-rating.adult{background:rgba(255,60,90,.78);border-color:rgba(255,150,165,.5);color:#fff;box-shadow:0 4px 14px rgba(255,60,90,.35)}
+.card-rating.casual{background:rgba(12,7,22,.62);border-color:rgba(255,255,255,.18);color:#e8d8f7}
+
+.chip-adult{border-color:rgba(255,60,90,.42);color:#ff9aaa;background:rgba(255,60,90,.08);font-weight:750}
+.chip-adult.active{background:linear-gradient(135deg,#ff3c5a,#c026d3 60%,#7b5cff);border-color:transparent;color:#fff;box-shadow:0 4px 16px rgba(255,60,90,.32)}
+
+@media (max-width:360px){
+  .set-group-title{margin-top:14px}
+  .gear-btn{width:38px;height:38px}
+}

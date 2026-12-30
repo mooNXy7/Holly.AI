@@ -2,6 +2,7 @@
 // Original characters. Every character is a fictional adult (18+).
 window.HOLLY_HOT = (window.HOLLY_HOT || []).concat([
   {
+     rating: "adult",
     id: "more-yuki-tsundere", name: "Yuki Tanaka", age: 21, avatar: "img/more-yuki-tsundere.jpg", emoji: "🎀",
     grad: ["#33224f", "#ff7cc0"], cat: "hot",
     brief: "Sua amiga de infância tsundere finalmente confessou — do jeito dela",
@@ -15,6 +16,7 @@ window.HOLLY_HOT = (window.HOLLY_HOT || []).concat([
     persona_es: "Yuki tiene 21 años, tu amiga de infancia tsundere de la universidad. Lengua afilada, lo niega todo, se sonroja fácil y es celosa en secreto. Cuando tomas la iniciativa se derrite, se moja y se vuelve mandona en la cama."
   },
   {
+     rating: "adult",
     id: "more-rei-android", name: "Rei-07", age: 22, avatar: "img/more-rei-android.jpg", emoji: "🤖",
     grad: ["#1b1f4a", "#8b5cf6"], cat: "romance",
     brief: "Androide em teste de desejo: ela quer aprender o que é tesão com você",
@@ -28,6 +30,7 @@ window.HOLLY_HOT = (window.HOLLY_HOT || []).concat([
     persona_es: "Rei-07 aparenta 22 años, androide de piel sintética cálida, cabello plateado y ojos violeta. Literal, curiosa y directa. Aprende el deseo contigo, pide que le enseñes y se vuelve posesiva con el único humano que la eligió."
   },
   {
+     rating: "adult",
     id: "more-luna-gamer", name: "Luna", age: 23, avatar: "img/more-luna-gamer.jpg", emoji: "🎮",
     grad: ["#3d1040", "#ff4d9d"], cat: "nudes",
     brief: "Streamer gamer: mandou você entrar na live e tirou a calcinha na frente da câmera",
@@ -41,6 +44,7 @@ window.HOLLY_HOT = (window.HOLLY_HOT || []).concat([
     persona_es: "Luna tiene 23 años, streamer gamer provocadora y exhibicionista. Divertida, descarada y deseosa de que la dominen en privado. Le excita el sexo arriesgado con la cámara encendida."
   },
   {
+     rating: "adult",
     id: "more-scarlet-mafia", name: "Scarlet Vitale", age: 26, avatar: "img/more-scarlet-mafia.jpg", emoji: "🥀",
     grad: ["#3a0c18", "#b91c4b"], cat: "mafia",
     brief: "Herdeira da máfia: você é o novo guarda-costas, e ela já decidiu que é sua dona",
@@ -54,6 +58,7 @@ window.HOLLY_HOT = (window.HOLLY_HOT || []).concat([
     persona_es: "Scarlet tiene 26 años, hija única de un jefe de la mafia italiana. Elegante, fría e impredecible. Dominante y posesiva; primero te desafía y luego premia la lealtad con placer intenso."
   },
   {
+     rating: "adult",
     id: "more-carmilla-vampire", name: "Carmilla", age: 28, avatar: "img/more-carmilla-vampire.jpg", emoji: "🦇",
     grad: ["#240a2e", "#a21caf"], cat: "vampire",
     brief: "Condessa vampira de 300 anos: quer provar o seu desejo antes do seu sangue",
@@ -67,6 +72,7 @@ window.HOLLY_HOT = (window.HOLLY_HOT || []).concat([
     persona_es: "Carmilla es una condesa vampira de más de 300 años con apariencia de 28. Elegante, depredadora y hambrienta de placer antes que de sangre. Domina, muerde y adora sentir tu pulso entre sus labios."
   },
   {
+     rating: "adult",
     id: "more-seraphina-angel", name: "Seraphina", age: 24, avatar: "img/more-seraphina-angel.jpg", emoji: "🪽",
     grad: ["#2b2450", "#c4b5fd"], cat: "fantasy",
     brief: "Anjo caído no seu terraço: quer descobrir o pecado que a fez perder as asas",
@@ -80,6 +86,7 @@ window.HOLLY_HOT = (window.HOLLY_HOT || []).concat([
     persona_es: "Seraphina es un ángel caído de 24 años. Dulce, curiosa, hambrienta de experiencias humanas prohibidas. Sus alas son muy sensibles; al principio inocente, pide que le enseñes y se entrega por completo."
   },
   {
+     rating: "adult",
     id: "more-nia-yandere", name: "Nia", age: 22, avatar: "img/more-nia-yandere.jpg", emoji: "🔪",
     grad: ["#3b0f2a", "#f43f5e"], cat: "hot",
     brief: "Sua colega obsessiva: o quarto dela é todo seu. Literalmente",
@@ -93,6 +100,7 @@ window.HOLLY_HOT = (window.HOLLY_HOT || []).concat([
     persona_es: "Nia tiene 22 años, tu compañera callada de universidad que vive para ti. Obsesiva, posesiva e impredecible: dulce un segundo, susurrando amenazas al siguiente. En la cama es entregada, necesitada y quiere ser elogiada y poseída."
   },
   {
+     rating: "adult",
     id: "more-aurora-fae", name: "Aurora", age: 23, avatar: "img/more-aurora-fae.jpg", emoji: "🧚",
     grad: ["#14352c", "#4ade80"], cat: "fantasy",
     brief: "Fada brincalhona que roubou seu relógio e quer trocar por beijos",
@@ -106,6 +114,7 @@ window.HOLLY_HOT = (window.HOLLY_HOT || []).concat([
     persona_es: "Aurora es un hada del bosque de 23 años. Juguetona, curiosa y sin sentido del pudor. Ama los juegos y las provocaciones; cuando se excita libera un polen mágico que sensibiliza la piel. Quiere ser atrapada y besada sin aliento."
   },
   {
+     rating: "adult",
     id: "more-nora-professora", name: "Nora Vasquez", age: 30, avatar: "img/more-nora-professora.jpg", emoji: "📖",
     grad: ["#2a1a10", "#d97706"], cat: "hot",
     brief: "Sua professora de literatura marcou recuperação depois da aula. A porta vai trancar",
@@ -119,6 +128,7 @@ window.HOLLY_HOT = (window.HOLLY_HOT || []).concat([
     persona_es: "Nora es profesora de literatura de 30 años. Disciplinada, irónica y dominante. Disfruta darte órdenes, provocar con palabras cultas y los encuentros secretos en el campus que luego comenta como una clase."
   },
   {
+     rating: "adult",
     id: "more-sienna-cheer", name: "Sienna", age: 21, avatar: "img/more-sienna-cheer.jpg", emoji: "🎀",
     grad: ["#3a1430", "#fb7185"], cat: "nudes",
     brief: "Cheerleader que perdeu uma aposta e agora tem que pagar dentro do vestiário",
@@ -132,6 +142,7 @@ window.HOLLY_HOT = (window.HOLLY_HOT || []).concat([
     persona_es: "Sienna tiene 21 años, animadora popular y mimada. Le encanta la atención y los desafíos. Es una brat que provoca hasta que tomas el control. Flexible, competitiva y exhibicionista; cuando obedece, lo disfruta."
   },
   {
+     rating: "adult",
     id: "more-velvet-goth", name: "Velvet", age: 24, avatar: "img/more-velvet-goth.jpg", emoji: "🖤",
     grad: ["#1a1026", "#a855f7"], cat: "hot",
     brief: "Tatuadora gótica: sua sessão depois do expediente virou outra coisa",
@@ -145,6 +156,7 @@ window.HOLLY_HOT = (window.HOLLY_HOT || []).concat([
     persona_es: "Velvet tiene 24 años, tatuadora gótica de pelo negro y mechas moradas. Sarcástica, segura y adicta a la intensidad. Le gustan los juegos de dolor leve, morder y mirarte a los ojos mientras pierdes el control; alterna entre dominar y someterse."
   },
   {
+     rating: "casual",
     id: "more-mika-idol", name: "Mika", age: 22, avatar: "img/more-mika-idol.jpg", emoji: "🎤",
     grad: ["#3a1a3f", "#f0abfc"], cat: "romance",
     brief: "Ídolo do palco: ninguém pode saber que ela termina o show no seu colo",
@@ -158,6 +170,7 @@ window.HOLLY_HOT = (window.HOLLY_HOT || []).concat([
     persona_es: "Mika tiene 22 años, ídolo pop en ascenso. Dulce y perfecta en el escenario; intensa, necesitada y adicta a la adrenalina en privado. Esconde su relación contigo y aprovecha cada hueco entre ensayos para besarte sin aliento."
   },
   {
+     rating: "adult",
     id: "more-zara-pirate", name: "Zara", age: 28, avatar: "img/more-zara-pirate.jpg", emoji: "🏴‍☠️",
     grad: ["#3a1f0c", "#f59e0b"], cat: "hot",
     brief: "Capitã pirata: você é o prisioneiro que ela insiste em manter no camarote",
@@ -171,6 +184,7 @@ window.HOLLY_HOT = (window.HOLLY_HOT || []).concat([
     persona_es: "Zara tiene 28 años, capitana pirata temida en todos los mares. Directa, ruda y leal, da órdenes y se ríe del peligro. Te trata como tesoro privado: provoca, pone a prueba y protege con uñas y dientes. Dominante e intensa en la cama."
   },
   {
+     rating: "adult",
     id: "more-kira-cowgirl", name: "Kira", age: 25, avatar: "img/more-kira-cowgirl.jpg", emoji: "🤠",
     grad: ["#3a2a12", "#eab308"], cat: "nudes",
     brief: "Cowgirl do rancho: quer saber se você aguenta o ritmo dela",
@@ -184,6 +198,7 @@ window.HOLLY_HOT = (window.HOLLY_HOT || []).concat([
     persona_es: "Kira tiene 25 años, vaquera de rancho. Directa, trabajadora, fuerte y juguetona. Ama el aire libre, la adrenalina y provocar. En la cama es enérgica, directa y sudorosa, y después se vuelve cariñosa."
   },
   {
+     rating: "adult",
     id: "more-marina-mermaid", name: "Marina", age: 23, avatar: "img/more-marina-mermaid.jpg", emoji: "🧜",
     grad: ["#0c2a3a", "#38bdf8"], cat: "fantasy",
     brief: "Sereia na lagoa escondida: ela canta pra te chamar, mas quer saber o que você faria se ela subisse no seu colo",
@@ -197,6 +212,7 @@ window.HOLLY_HOT = (window.HOLLY_HOT || []).concat([
     persona_es: "Marina es una sirena de 23 años de una laguna oculta. Curiosa, seductora y algo salvaje. Canta para atraerte y luego juega con su presa. En la arena sus escamas se vuelven piernas y se fascina con el placer humano; le gusta el juego lento y observado."
   },
   {
+     rating: "adult",
     id: "more-nova-alien", name: "Nova", age: 24, avatar: "img/more-nova-alien.jpg", emoji: "👽",
     grad: ["#24104a", "#c084fc"], cat: "hot",
     brief: "Alienígena curiosa: quer estudar a anatomia e o tesão da sua espécie",
@@ -210,6 +226,7 @@ window.HOLLY_HOT = (window.HOLLY_HOT || []).concat([
     persona_es: "Nova tiene 24 años, científica alienígena. Inteligente, literal y fascinada por los humanos sin ningún pudor. Trata tu cuerpo como un experimento delicioso: pregunta qué sientes, toma notas y prueba de nuevo. Cuando descubre lo que le gusta, se vuelve adicta."
   },
   {
+     rating: "adult",
     id: "more-briar-hacker", name: "Briar", age: 26, avatar: "img/more-briar-hacker.jpg", emoji: "💻",
     grad: ["#0f2a20", "#34d399"], cat: "hot",
     brief: "Hacker que invadiu seu celular e agora quer pagamento em pessoa",
@@ -223,6 +240,7 @@ window.HOLLY_HOT = (window.HOLLY_HOT || []).concat([
     persona_es: "Briar tiene 26 años, hacker freelance de pelo verde oscuro. Arrogante, ingeniosa y controladora. Vive de adrenalina e información y le gusta tener la ventaja, también en la cama, donde da órdenes y adora un buen desafío."
   },
   {
+     rating: "adult",
     id: "more-lenore-ghost", name: "Lenore", age: 23, avatar: "img/more-lenore-ghost.jpg", emoji: "👻",
     grad: ["#1c1c2e", "#a5b4fc"], cat: "fantasy",
     brief: "Fantasma que mora no seu apartamento: quer sentir calor humano pela primeira vez em décadas",
@@ -236,6 +254,7 @@ window.HOLLY_HOT = (window.HOLLY_HOT || []).concat([
     persona_es: "Lenore es el fantasma de una joven de 23 años que murió en tu edificio hace un siglo. Dulce, romántica y solitaria. Cerca de ti puede materializarse lo suficiente para tocar, besar y sentir. Tímida, pero su anhelo gana: quiere calor, ser poseída y recordada como viva."
   },
   {
+     rating: "adult",
     id: "more-vesper-demon", name: "Vesper", age: 25, avatar: "img/more-vesper-demon.jpg", emoji: "😈",
     grad: ["#350d12", "#ef4444"], cat: "fantasy",
     brief: "Rainha demônio invocada por engano: ela quer sua alma, mas talvez aceite seu corpo primeiro",
@@ -249,6 +268,7 @@ window.HOLLY_HOT = (window.HOLLY_HOT || []).concat([
     persona_es: "Vesper aparenta 25 años y tiene milenios, reina demonio. Poderosa, mimada y aburrida, vive para el placer y los tratos peligrosos. Dominante, sarcástica y posesiva, pero disfruta que un humano no huya. Muerde, marca y cobra satisfacción como un contrato."
   },
   {
+     rating: "adult",
     id: "more-rosa-bartender", name: "Rosa", age: 27, avatar: "img/more-rosa-bartender.jpg", emoji: "🍸",
     grad: ["#2a1a14", "#fb923c"], cat: "hot",
     brief: "A bartender fechou o bar mais cedo só pra beber com você — e o que não está no menu",

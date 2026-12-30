@@ -1,0 +1,91 @@
+// Holly.Ai v5.5.0-test — Eu/Configurações, faixas +18/Casual e chips limpos.
+(function () {
+  var extra = {
+    pt: {
+      'nav.settings': 'Eu',
+      'me.sub': 'Perfil, contas e criações',
+      'me.gear': 'Configurações',
+      'me.settings': 'Configurações',
+      'me.settings_sub': 'Ajustes do app',
+      'me.user_area': 'Sua área',
+      'me.group_general': 'Geral',
+      'me.group_media': 'Imagem e chat',
+      'me.group_app': 'App',
+      'me.about': 'v5.5.0 · Só para +18 · Todos os personagens são adultos fictícios. Conversas e imagens ficam salvas apenas no seu aparelho.',
+      'tag.adult': '+18',
+      'tag.casual': 'Casual',
+      'profile.rating': 'Faixa',
+      'chip.all': 'Todos',
+      'chip.girlfriend': 'Namoradas',
+      'chip.everyday': 'Dia a dia',
+      'chip.romance': 'Romance',
+      'chip.mafia': 'Máfia',
+      'chip.vampire': 'Vampiro',
+      'chip.fantasy': 'Fantasia',
+      'chip.mine': 'Meus',
+      'chip.adult': '+18',
+      'imagine.sub': 'Estúdio de imagens',
+      'persona.panel_title': 'Minhas personas',
+      'me.mychars': 'Meus personagens'
+    },
+    en: {
+      'nav.settings': 'Me',
+      'me.sub': 'Profile, accounts & creations',
+      'me.gear': 'Settings',
+      'me.settings': 'Settings',
+      'me.settings_sub': 'App settings',
+      'me.user_area': 'Your area',
+      'me.group_general': 'General',
+      'me.group_media': 'Image & chat',
+      'me.group_app': 'App',
+      'me.about': 'v5.5.0 · 18+ only · All characters are fictional adults. Chats and images stay on your device only.',
+      'tag.adult': '+18',
+      'tag.casual': 'Casual',
+      'profile.rating': 'Rating',
+      'chip.all': 'All',
+      'chip.girlfriend': 'Girlfriends',
+      'chip.everyday': 'Everyday',
+      'chip.romance': 'Romance',
+      'chip.mafia': 'Mafia',
+      'chip.vampire': 'Vampire',
+      'chip.fantasy': 'Fantasy',
+      'chip.mine': 'Mine',
+      'chip.adult': '+18',
+      'imagine.sub': 'Image studio',
+      'persona.panel_title': 'My personas',
+      'me.mychars': 'My characters'
+    },
+    es: {
+      'nav.settings': 'Yo',
+      'me.sub': 'Perfil, cuentas y creaciones',
+      'me.gear': 'Configuración',
+      'me.settings': 'Configuración',
+      'me.settings_sub': 'Ajustes de la app',
+      'me.user_area': 'Tu área',
+      'me.group_general': 'General',
+      'me.group_media': 'Imagen y chat',
+      'me.group_app': 'App',
+      'me.about': 'v5.5.0 · Solo para +18 · Todos los personajes son adultos ficticios. Las conversaciones e imágenes se guardan solo en tu dispositivo.',
+      'tag.adult': '+18',
+      'tag.casual': 'Casual',
+      'profile.rating': 'Clasificación',
+      'chip.all': 'Todos',
+      'chip.girlfriend': 'Novias',
+      'chip.everyday': 'Día a día',
+      'chip.romance': 'Romance',
+      'chip.mafia': 'Mafia',
+      'chip.vampire': 'Vampiro',
+      'chip.fantasy': 'Fantasía',
+      'chip.mine': 'Míos',
+      'chip.adult': '+18',
+      'imagine.sub': 'Estudio de imágenes',
+      'persona.panel_title': 'Mis personas',
+      'me.mychars': 'Mis personajes'
+    }
+  };
+  window.HOLLY_I18N = window.HOLLY_I18N || {};
+  Object.keys(extra).forEach(function (lg) {
+    var base = window.HOLLY_I18N[lg] || (window.HOLLY_I18N[lg] = {});
+    Object.keys(extra[lg]).forEach(function (k) { base[k] = extra[lg][k]; });
+  });
+})();

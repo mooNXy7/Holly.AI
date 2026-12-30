@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Holly.Ai — build do APK de TESTE da conta na nuvem (instala em paralelo ao app normal).
-# Variante: package ai.holly.app.test, label "Holly.Ai Test", versionName 5.4.11-test,
-# versionCode 21, OTA desligado, provider authority ai.holly.app.test.ota.
+# Variante: package ai.holly.app.test, label "Holly.Ai Test", versionName 5.5.0-test,
+# versionCode 23, OTA desligado, provider authority ai.holly.app.test.ota.
 # Nao toca em app/AndroidManifest.xml nem em dist do app de producao.
-# Saida: dist/Holly.Ai-5.4.11-test.apk
+# Saida: dist/Holly.Ai-5.5.0-test.apk
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -12,8 +12,8 @@ BUILD="$ROOT/build"
 DIST="$ROOT/dist"
 TEST_APP="$BUILD/test_app"
 TEST_PKG="ai.holly.app.test"
-TEST_CODE="21"
-TEST_NAME="5.4.11-test"
+TEST_CODE="23"
+TEST_NAME="5.5.0-test"
 mkdir -p "$BUILD" "$DIST"
 
 if [ -d "$HOME/tools/root/usr/lib/aarch64-linux-gnu" ]; then
@@ -83,8 +83,8 @@ window.HOLLY_OTA_CONFIG = {
   manifestUrl: '',
   autoCheck: false,
   checkDelayMs: 0,
-  sourceVersionCode: 21,
-  sourceVersionName: '5.4.11-test'
+  sourceVersionCode: 23,
+  sourceVersionName: '5.5.0-test'
 };
 OTA
 
@@ -93,8 +93,8 @@ import sys
 src, dst, pkg, code, name = sys.argv[1:6]
 s = open(src, encoding='utf-8').read()
 s = s.replace('package="ai.holly.app"', 'package="%s"' % pkg, 1)
-s = s.replace('android:versionCode="20"', 'android:versionCode="%s"' % code, 1)
-s = s.replace('android:versionName="5.4.10"', 'android:versionName="%s"' % name, 1)
+s = s.replace('android:versionCode="22"', 'android:versionCode="%s"' % code, 1)
+s = s.replace('android:versionName="5.4.12"', 'android:versionName="%s"' % name, 1)
 s = s.replace('android:label="Holly.Ai"', 'android:label="Holly.Ai Test"', 1)
 s = s.replace('android:name=".MainActivity"', 'android:name="ai.holly.app.MainActivity"', 1)
 s = s.replace('android:name=".OtaProvider"', 'android:name="ai.holly.app.OtaProvider"', 1)
