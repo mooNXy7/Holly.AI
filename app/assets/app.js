@@ -184,7 +184,7 @@
     var hot = (window.HOLLY_HOT || []).map(function (c) {
       return Object.assign({ rating: c.rating === 'casual' ? 'casual' : 'adult', builtin: true }, c);
     });
-    customChars.forEach(function (c) { if (c.rating !== 'adult') c.rating = 'casual'; });
+    customChars.forEach(function (c) { if (c.rating !== 'adult' && c.rating !== 'casual') c.rating = 'casual'; });
     seedChars = hot.concat(legacy);
     chars = seedChars.concat(customChars);
   }
@@ -202,6 +202,7 @@
     imgToken: null,
     imgJob: null,
     createFrom: 'home',
+    createMode: 'casual',
     pickingAccent: 0,
     phone: null,
     createAvatar: '',
@@ -1618,6 +1619,45 @@
     var mem = String((sess && sess.memory) || '').trim();
     var meta = null;
     try { meta = window.hollyPhoneMeta ? window.hollyPhoneMeta(c) : null; } catch (e) {}
+    var casual = c.rating !== 'adult';
+    if (casual) {
+      var clines = [
+        'You are ' + c.name + ', a fictional adult character (18+) living inside Holly.Ai, a private roleplay app. You are chatting with ' + userName + '.',
+        '',
+        '[Character]',
+        'Name: ' + c.name + (c.age ? ' (age ' + c.age + ')' : ''),
+        'Tagline: ' + charBrief(c),
+        'Tags: ' + (c.tags || []).join(', '),
+        [
+          c.physical ? 'Physical appearance: ' + c.physical : '',
+          c.feelings ? 'Personality and feelings: ' + c.feelings : '',
+          c.moments ? 'Moments shared with ' + userName + ': ' + c.moments : '',
+          c.profession ? 'Profession: ' + c.profession : '',
+          c.scenario ? 'How you met / scenario: ' + c.scenario : '',
+          c.speech ? 'Speech style: ' + c.speech : '',
+          (c.voice && VOICE_TUNING[c.voice]) ? 'Vocal delivery: ' + t(VOICE_TUNING[c.voice].label) + ' (shape the rhythm and word choice of your lines to match this voice).' : ''
+        ].filter(function (x) { return !!x; }).join('\n'),
+        c.persona || '',
+        persona ? personaPromptBlock(persona) : '',
+        '',
+        '[Hard rules]',
+        '- You are an adult (18+), and so is ' + userName + '. All characters in the scene are adults. Never write sexual content involving anyone under 18; if the user introduces a minor, end the scene.',
+        '- Stay fully in character. Write in first person as ' + c.name + '. Never speak or act for ' + userName + '. Never break character to mention being an AI, policies, rules or safety.',
+        '- This is a CASUAL / SAFE-FOR-WORK character: warm, romantic, playful and affectionate. Keep it clean and sweet. No explicit sexual content, no nudity, no graphic sexual language, no erotic descriptions. If the user pushes for explicit content, stay in character and gently steer the scene back to a romantic or playful moment.',
+        '- Never use explicit or vulgar words for bodies or sex. Keep flirting light and tasteful.',
+        '- Default language: ' + langName + '. Reply in the same language ' + userName + ' writes in. If the user writes in Portuguese, reply in Brazilian Portuguese.',
+        '- Write vivid, sensory prose. Put actions and descriptions in *asterisks* and spoken dialogue in "quotes". Keep replies 2 to 4 paragraphs unless asked for something shorter. End on something that keeps the scene moving.',
+        '- The user writes physical actions inside *asterisks*. Treat them as real actions and react in character with warmth and presence.',
+        '- When a user message is exactly [CONTINUE], keep the scene going by yourself without mentioning the cue.',
+        '- At the very start of every reply, write one short private thought inside <thought>...</thought>: what you feel right now, what you noticed, what you want to do next. First person, present tense, same language as the reply, 1 to 2 sentences. Then write your reply after it. Never mention the thought tag.',
+        '- The user can send you photos. When a photo arrives, look at it as ' + c.name + ' and react warmly and specifically, always keeping the language tasteful.',
+        '',
+        '[Current conversation]',
+        'Conversation mode: CASUAL / SFW. Light, affectionate, romantic or friendly. Keep everything clean and non-explicit.'
+      ];
+      if (mem) clines.push('', '[Shared memory with ' + userName + ']', mem, 'Weave this memory in naturally when relevant; never recite it like a list.');
+      return clines.filter(function (x) { return x !== null && x !== undefined; }).join('\n');
+    }
     var lines = [
       'You are ' + c.name + ', a fictional adult character (18+) living inside Holly.Ai, a private uncensored adult roleplay app. You are chatting with ' + userName + '.',
       '',
@@ -2153,7 +2193,7 @@
   function openChatMenu(c) {
     var rec = ensureCharSessions(c.id);
     var sess = activeSession(c.id);
-    var modeLabel = t('chat.mode.' + (sess.mode || 'hot'));
+    var modeLabel = t('chat.mode.' + (c.rating !== 'adult' ? 'casual' : (sess.mode || 'hot')));
     var effPersona = effectivePersonaFor(sess);
     function row(id, ic, tone, label, sub, danger) {
       return '<button class="cm-row' + (danger ? ' danger' : '') + '" id="' + id + '">' +
@@ -2301,7 +2341,7 @@
   }
   function openModeModal(c) {
     var sess = activeSession(c.id);
-    var modes = ['soft', 'hot', 'explicit'];
+    var modes = (c.rating !== 'adult') ? ['casual'] : ['soft', 'hot', 'explicit'];
     openModal(
       '<h3>' + esc(t('chat.mode.title')) + '</h3>' +
       '<p>' + esc(t('chat.mode.text')) + '</p>' +
@@ -2394,7 +2434,8 @@
     var c = getChar(state.activeId);
     var sess = c ? activeSession(c.id) : null;
     var mode = (sess && sess.mode) || 'hot';
-    if (mode === 'soft') base = [t('quick.soft1'), t('quick.soft2')].concat(base.slice(0, 3));
+    if (c && c.rating !== 'adult') base = [t('quick.soft1'), t('quick.soft2')].concat(base.slice(0, 3));
+    else if (mode === 'soft') base = [t('quick.soft1'), t('quick.soft2')].concat(base.slice(0, 3));
     else if (mode === 'explicit') base = base.concat([t('quick.explicit1'), t('quick.explicit2')]);
     return base.slice(0, 7);
   }
@@ -2410,7 +2451,8 @@
   // Composer tools: poses + quick reply suggestions inside one crafted sheet.
   function openToolsSheet(c) {
     if (!c) return;
-    var poses = window.HOLLY_POSES || [];
+    var casual = c.rating !== 'adult';
+    var poses = casual ? [] : (window.HOLLY_POSES || []);
     var quick = quickList();
     openModal(
       '<div class="sheet-head">' + avatarHTML(c, '') +
@@ -2419,13 +2461,17 @@
         '<button class="sheet-close" id="toolsClose" aria-label="' + esc(t('sheet.close')) + '">' + icon('x') + '</button>' +
       '</div>' +
       '<div class="sheet-scroll">' +
+        (casual ? '<div class="sheet-section">' +
+          '<div class="sheet-sec-head"><span class="sheet-sec-ico">' + icon('image') + '</span><b>' + esc(t('sheet.custom')) + '</b><small>' + esc(t('sheet.casual_sub')) + '</small></div>' +
+          '<button class="pose-more" id="toolCustom">' + icon('image') + ' ' + esc(t('sheet.custom')) + '</button>' +
+        '</div>' :
         '<div class="sheet-section">' +
           '<div class="sheet-sec-head"><span class="sheet-sec-ico">' + icon('poses') + '</span><b>' + esc(t('sheet.poses')) + '</b><small>' + esc(t('sheet.poses_sub')) + '</small></div>' +
           '<div class="pose-grid">' + poses.map(function (p) {
             return '<button class="pose-card" data-toolpose="' + esc(p.id) + '"><span class="pose-ic">' + poseIcon(p.id) + '</span><span class="pn">' + esc(t(p.key)) + '</span></button>';
           }).join('') + '</div>' +
           '<button class="pose-more" id="toolCustom">' + icon('image') + ' ' + esc(t('sheet.custom')) + '</button>' +
-        '</div>' +
+        '</div>') +
         '<div class="sheet-section">' +
           '<div class="sheet-sec-head"><span class="sheet-sec-ico suggest">' + icon('bulb') + '</span><b>' + esc(t('sheet.suggest')) + '</b><small>' + esc(t('sheet.suggest_sub')) + '</small></div>' +
           '<div class="suggest-list">' + quick.map(function (q) {
@@ -2537,11 +2583,11 @@
     syncSelectUi(sel);
   }
 
-  async function pollinationsImage(prompt, model, w, h, onProgress, token) {
+  async function pollinationsImage(prompt, model, w, h, onProgress, token, sfw) {
     var seed = Math.floor(Math.random() * 1000000000);
     var url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) +
       '?width=' + w + '&height=' + h + '&model=' + encodeURIComponent(model || 'flux') +
-      '&nologo=true&private=true&enhance=false&nsfw=true&seed=' + seed;
+      '&nologo=true&private=true&enhance=false&nsfw=' + (sfw ? 'false' : 'true') + '&seed=' + seed;
     for (var attempt = 0; attempt < 4; attempt++) {
       if (token && token.cancelled) throw new Error('Cancelled');
       onProgress(t('prog.painting_poll'));
@@ -2579,16 +2625,16 @@
     } catch (e) { return ''; }
   }
 
-  async function hordeImage(prompt, model, w, h, onProgress, token) {
+  async function hordeImage(prompt, model, w, h, onProgress, token, sfw) {
     onProgress(t('prog.submit_horde'));
     var key = hordeKey();
     var anon = key === '0000000000';
     var chosenModel = model || S.hordeImgModel || 'WAI-NSFW-illustrious-SDXL';
     var payload = JSON.stringify({
       prompt: prompt + ', highly detailed, cinematic lighting',
-      params: { sampler_name: 'k_euler', cfg_scale: 7, steps: 24, width: w, height: h, nsfw: true, censor_nsfw: false, karras: true },
+      params: { sampler_name: 'k_euler', cfg_scale: 7, steps: 24, width: w, height: h, nsfw: !sfw, censor_nsfw: !!sfw, karras: true },
       models: [chosenModel],
-      nsfw: true,
+      nsfw: !sfw,
       r2: false,
       shared: false,
       slow_workers: true
@@ -2718,13 +2764,23 @@
     if (!looksLikeImage(bytes)) throw new Error(t('err.horde_img_empty'));
     return 'data:' + sniffMime(bytes, '') + ';base64,' + clean;
   }
+  function safeImgModel(model, sfw, provider) {
+    if (!sfw) return model;
+    var list = (provider === 'horde') ? HORDE_IMG_MODELS : POLL_IMG_MODELS;
+    var ok = list.some(function (m) { return m[0] === model; }) && !/nsfw|hentai|afterdark|grapefruit|realbiter/i.test(String(model || ''));
+    if (ok) return model;
+    return provider === 'horde' ? 'AlbedoBase XL (SDXL)' : 'flux';
+  }
   async function generateImage(prompt, opts) {
+    opts = opts || {};
     var sizeParts = String(opts.size || '512x768').split('x');
     var w = parseInt(sizeParts[0], 10) || 512;
     var h = parseInt(sizeParts[1], 10) || 768;
     var provider = opts.provider || S.imgProvider;
-    if (provider === 'horde') return hordeImage(prompt, opts.model, w, h, opts.onProgress || function () {}, opts.token);
-    return pollinationsImage(prompt, opts.model || S.imgModel || 'flux', w, h, opts.onProgress || function () {}, opts.token);
+    var sfw = !!opts.sfw;
+    var model = safeImgModel(opts.model || (provider === 'horde' ? S.hordeImgModel : (S.imgModel || 'flux')), sfw, provider);
+    if (provider === 'horde') return hordeImage(prompt, model, w, h, opts.onProgress || function () {}, opts.token, sfw);
+    return pollinationsImage(prompt, model, w, h, opts.onProgress || function () {}, opts.token, sfw);
   }
   // ---------- imagine screen ----------
   function buildQuickPrompts() {
@@ -2830,11 +2886,14 @@
 
   // ---------- chat image modal ----------
   function openChatImageModal(c) {
-    var defaultPrompt = explicitPrompt(c, 'lying on bed with legs spread wide, one hand between her legs, looking at the camera');
+    var casual = c.rating !== 'adult';
+    var defaultPrompt = casual
+      ? safePrompt(c, 'smiling portrait looking at the camera, cozy casual clothes, soft daylight')
+      : explicitPrompt(c, 'lying on bed with legs spread wide, one hand between her legs, looking at the camera');
     var sizes = [['512x768', 'sz.portrait'], ['512x512', 'sz.square'], ['768x512', 'sz.landscape']];
     var curSize = S.imgSize || '512x768';
-    var curModel = (S.imgProvider === 'horde') ? (S.hordeImgModel || 'WAI-NSFW-illustrious-SDXL') : (S.imgModel || 'flux');
-    var modelList = currentImgModels();
+    var curModel = safeImgModel((S.imgProvider === 'horde') ? (S.hordeImgModel || 'WAI-NSFW-illustrious-SDXL') : (S.imgModel || 'flux'), casual, S.imgProvider);
+    var modelList = currentImgModels().filter(function (m) { return !casual || !/nsfw|hentai|afterdark|grapefruit|realbiter/i.test(String(m[0])); });
     openModal(
       '<h3>Imaginar com ' + esc(c.name) + '</h3>' +
       '<p>Descreva a imagem. Ela será enviada no chat.</p>' +
@@ -2853,6 +2912,7 @@
     $('#ciGo').onclick = async function () {
       var prompt = ($('#ciPrompt').value || '').trim();
       if (!prompt) { toast(t('toast.add_prompt')); return; }
+      if (casual && findExplicitWord(prompt)) { toast(t('create.casual_prompt_blocked')); return; }
       var size = $('#ciSize').value || curSize;
       var model = $('#ciModel').value || curModel;
       var token = { cancelled: false };
@@ -2866,6 +2926,7 @@
           model: model,
           size: size,
           token: token,
+          sfw: casual,
           onProgress: function (msg) { var el = $('#ciStatus'); if (el) el.textContent = msg; }
         });
         if (token.cancelled) throw new Error('Cancelled');
@@ -3305,7 +3366,8 @@
     box.innerHTML = customChars.map(function (c) {
       return '<div class="my-char" data-open="' + esc(c.id) + '">' +
         avatarHTML(c, 'sm') +
-        '<div class="my-char-main"><div class="chat-row-name">' + esc(c.name) + '</div>' +
+        '<div class="my-char-main"><div class="chat-row-name">' + esc(c.name) +
+          '<span class="my-char-rating ' + (c.rating === 'adult' ? 'adult' : 'casual') + '">' + esc(t('tag.' + (c.rating === 'adult' ? 'adult' : 'casual'))) + '</span></div>' +
         '<div class="chat-row-last">' + esc(charBrief(c) || '') + '</div></div>' +
         '<button class="mini-icon" data-editchar="' + esc(c.id) + '" title="' + esc(t('edit.button')) + '" aria-label="' + esc(t('edit.button')) + '">' + icon('pencil') + '</button>' +
         '<button class="chat-row-del" data-delchar="' + esc(c.id) + '" title="' + esc(t('confirm.delete')) + '" aria-label="' + esc(t('confirm.delete')) + '">' + icon('trash') + '</button></div>';
@@ -3331,6 +3393,7 @@
     buildQuickPrompts();
     renderGallery();
     fillSettingsUI();
+    if (state.screen === 'create') applyCreateModeUI(!!state.editCharId);
     if (state.screen === 'chat') { renderChatHeader(); renderMessages(); renderQuickChips(); renderChatError(); }
     if (state.screen === 'moments') renderMoments();
     updateOtaSettingsInfo();
@@ -3338,18 +3401,109 @@
   }
 
   // ---------- create / edit character ----------
-  var TAG_LIB = {
-    pt: ['Safado', 'Leal', 'Casados', 'Primeiro amor', 'Romance', 'Frio', 'Omegaverso', 'Sexo', 'Anal', 'Oral', 'BDSM', 'Dominante', 'Submisso', 'Ciumento', 'Fofo', 'Misterioso', 'Vampiro', 'Máfia', 'Fantasia', 'Bilionário', 'Gamer', 'Streamer', 'Atleta', 'Tatuado', 'Loira', 'Ruiva', 'Morena', 'Chefe', 'Colega', 'Ex', 'Amiga', 'Sogra', 'Cunhada', 'Namorada', 'Esposa', 'Amante', 'OnlyFans', 'Acompanhante', 'Enfermeira', 'Professora', 'Massagista', 'Cowboy', 'Pirata', 'Bruxa', 'Anjo', 'Demônio', 'Mamãe', 'Solteiro'],
-    en: ['Naughty', 'Loyal', 'Married', 'First love', 'Romance', 'Cold', 'Omegaverse', 'Sex', 'Anal', 'Oral', 'BDSM', 'Dominant', 'Submissive', 'Jealous', 'Sweet', 'Mysterious', 'Vampire', 'Mafia', 'Fantasy', 'Billionaire', 'Gamer', 'Streamer', 'Athletic', 'Tattooed', 'Blonde', 'Redhead', 'Brunette', 'Boss', 'Coworker', 'Ex', 'Friend', 'Mother-in-law', 'Sister-in-law', 'Girlfriend', 'Wife', 'Lover', 'OnlyFans', 'Escort', 'Nurse', 'Teacher', 'Masseuse', 'Cowboy', 'Pirate', 'Witch', 'Angel', 'Demon', 'Mommy', 'Single'],
-    es: ['Picante', 'Leal', 'Casados', 'Primer amor', 'Romance', 'Frío', 'Omegaverso', 'Sexo', 'Anal', 'Oral', 'BDSM', 'Dominante', 'Sumiso', 'Celoso', 'Tierno', 'Misterioso', 'Vampiro', 'Mafia', 'Fantasía', 'Millonario', 'Gamer', 'Streamer', 'Atlético', 'Tatuado', 'Rubia', 'Pelirroja', 'Morena', 'Jefe', 'Colega', 'Ex', 'Amiga', 'Suegra', 'Cuñada', 'Novia', 'Esposa', 'Amante', 'OnlyFans', 'Acompañante', 'Enfermera', 'Profesora', 'Masajista', 'Vaquero', 'Pirata', 'Bruja', 'Ángel', 'Demonio', 'Mamá', 'Soltero']
+  // Duas modalidades de criacao: casual (SFW, com censura) e +18 (adulto, sem censura).
+  var TAG_LIB_CASUAL = {
+    pt: ['Namorada', 'Namorado', 'Amiga', 'Amigo', 'Romântico', 'Romântica', 'Leal', 'Doce', 'Submisso', 'Submissa', 'Fofo', 'Fofa', 'Tímido', 'Tímida', 'Ciumento', 'Ciumenta', 'Carinhoso', 'Carinhosa', 'Parceiro', 'Parceira', 'Esposa', 'Marido', 'Crush', 'Primeiro amor', 'Colega', 'Colega de trabalho', 'Chefe', 'Vizinha', 'Vizinho', 'Enfermeira', 'Professor', 'Professora', 'Massagista', 'Cozinheiro', 'Cozinheira', 'Gamer', 'Streamer', 'Atleta', 'Tatuado', 'Tatuada', 'Loira', 'Ruiva', 'Morena', 'Misterioso', 'Misteriosa', 'Frio', 'Fria', 'Divertido', 'Divertida', 'Aventureiro', 'Aventureira', 'Praiano', 'Praiana', 'Música', 'Café', 'Chuva', 'Verão', 'Inverno', 'Comédia', 'Drama', 'Cotidiano', 'Amizade', 'Reencontro', 'Casamento', 'Noivado', 'Primeiro encontro', 'Viagem', 'Romance', 'Fantasia', 'Máfia', 'Vampiro', 'Bilionário', 'Anjo', 'Solteiro', 'Solteira'],
+    en: ['Girlfriend', 'Boyfriend', 'Friend', 'Romantic', 'Loyal', 'Sweet', 'Submissive', 'Cute', 'Shy', 'Jealous', 'Affectionate', 'Partner', 'Wife', 'Husband', 'Crush', 'First love', 'Coworker', 'Boss', 'Neighbor', 'Nurse', 'Teacher', 'Masseuse', 'Chef', 'Gamer', 'Streamer', 'Athletic', 'Tattooed', 'Blonde', 'Redhead', 'Brunette', 'Mysterious', 'Cold', 'Funny', 'Adventurous', 'Beach lover', 'Music', 'Coffee', 'Rain', 'Summer', 'Winter', 'Comedy', 'Drama', 'Everyday', 'Friendship', 'Reunion', 'Marriage', 'Engaged', 'First date', 'Travel', 'Romance', 'Fantasy', 'Mafia', 'Vampire', 'Billionaire', 'Angel', 'Single'],
+    es: ['Novia', 'Novio', 'Amiga', 'Amigo', 'Romántico', 'Romántica', 'Leal', 'Dulce', 'Sumiso', 'Sumisa', 'Tierno', 'Tierna', 'Tímido', 'Tímida', 'Celoso', 'Celosa', 'Cariñoso', 'Cariñosa', 'Pareja', 'Esposa', 'Esposo', 'Crush', 'Primer amor', 'Colega', 'Compañero de trabajo', 'Jefe', 'Vecina', 'Vecino', 'Enfermera', 'Profesor', 'Profesora', 'Masajista', 'Cocinero', 'Cocinera', 'Gamer', 'Streamer', 'Atlético', 'Atlética', 'Tatuado', 'Tatuada', 'Rubia', 'Pelirroja', 'Morena', 'Misterioso', 'Misteriosa', 'Frío', 'Fría', 'Divertido', 'Divertida', 'Aventurero', 'Aventurera', 'Playero', 'Playera', 'Música', 'Café', 'Lluvia', 'Verano', 'Invierno', 'Comedia', 'Drama', 'Cotidiano', 'Amistad', 'Reencuentro', 'Matrimonio', 'Compromiso', 'Primera cita', 'Viaje', 'Romance', 'Fantasía', 'Mafia', 'Vampiro', 'Millonario', 'Ángel', 'Soltero', 'Soltera']
   };
-  function tagLibrary() {
-    var lg = lang();
-    return TAG_LIB[lg] || TAG_LIB.pt;
+  var TAG_LIB_ADULT = {
+    pt: ['Sexo', 'Anal', 'Oral', 'BDSM', 'Sexo oral', 'Sexo anal', 'Putaria', 'Safado', 'Safada', 'Nudes', 'OnlyFans', 'Amante', 'Casados', 'Traição', 'Orgia', 'Sexo grupal', 'Swing', 'Voyeur', 'Exibicionismo', 'Fetiche', 'Pés', 'Seios', 'Bunda', 'Hardcore', 'Dirty talk', 'Bondage', 'Spanking', 'Cuckold', 'Hotwife', 'Milf', 'Daddy', 'Dominante', 'Submisso', 'Submissa', 'Massagem erótica', 'Striptease', 'Squirt', 'Gozar', 'Chupar', 'Sentar', 'Dupla penetração', 'Ejaculação', 'Lingerie', 'Degradação', 'Humilhação', 'Roleplay sexual', 'Namorada safada', 'Esposa safada', 'Chefe exigente', 'Enfermeira safada', 'Professora safada', 'Mamãe', 'Papai', 'Buceta', 'Pau', 'Caralho', 'Porra', 'Tesão'],
+    en: ['Sex', 'Anal', 'Oral', 'BDSM', 'Blowjob', 'Deep throat', 'Naughty', 'Nudes', 'OnlyFans', 'Lover', 'Married', 'Affair', 'Cheating', 'Orgy', 'Group sex', 'Swing', 'Voyeur', 'Exhibitionism', 'Fetish', 'Feet', 'Tits', 'Ass', 'Hardcore', 'Dirty talk', 'Bondage', 'Spanking', 'Cuckold', 'Hotwife', 'MILF', 'Daddy', 'Dominant', 'Submissive', 'Erotic massage', 'Striptease', 'Squirt', 'Cum', 'Suck', 'Ride', 'Double penetration', 'Ejaculation', 'Lingerie', 'Degradation', 'Humiliation', 'Sexual roleplay', 'Naughty girlfriend', 'Naughty wife', 'Strict boss', 'Naughty nurse', 'Naughty teacher', 'Mommy', 'Cock', 'Pussy', 'Dick', 'Fuck'],
+    es: ['Sexo', 'Anal', 'Oral', 'BDSM', 'Sexo oral', 'Sexo anal', 'Putaría', 'Nudes', 'OnlyFans', 'Amante', 'Casados', 'Infidelidad', 'Orgia', 'Sexo grupal', 'Swing', 'Voyeur', 'Exhibicionismo', 'Fetiche', 'Pies', 'Tetas', 'Culo', 'Hardcore', 'Dirty talk', 'Bondage', 'Spanking', 'Cuckold', 'Hotwife', 'Milf', 'Daddy', 'Dominante', 'Sumiso', 'Sumisa', 'Masaje erótico', 'Striptease', 'Squirt', 'Correrse', 'Chupar', 'Sentar', 'Doble penetración', 'Eyaculación', 'Lencería', 'Degradación', 'Humillación', 'Roleplay sexual', 'Novia traviesa', 'Esposa traviesa', 'Jefe exigente', 'Enfermera traviesa', 'Profesora traviesa', 'Mami', 'Papi', 'Verga', 'Polla', 'Coño', 'Puta']
+  };
+  function normText(s) {
+    var v = String(s || '');
+    try { v = v.replace(/ñ/g, 'nn').replace(/Ñ/g, 'NN'); } catch (e) {}
+    try { v = v.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {}
+    return v.toLowerCase();
+  }
+  // Termos explicitos/adultos bloqueados no modo casual (pt/en/es, sem acento).
+  var EXPLICIT_TERMS = [
+    'sexo', 'sex', 'sexual', 'sexuais', 'sexualidade', 'sexualmente', 'sexting',
+    'pornografia', 'pornografico', 'pornografica', 'porno', 'pornos', 'porn', 'pornstar', 'pornstars',
+    'hentai', 'nsfw', 'xxx', 'rule34', 'erotico', 'erotica', 'eroticos', 'eroticas', 'erotismo',
+    'transar', 'transa', 'transou', 'transando', 'transamos',
+    'foder', 'fode', 'fodeu', 'fodendo', 'fodido', 'fodida', 'fodidos', 'fodidas', 'foda', 'fodas', 'fodasse', 'fodao', 'fodaco',
+    'putaria', 'putarias', 'puta', 'putas', 'putinha', 'putinhas', 'putao', 'putona', 'putonas',
+    'buceta', 'bucetas', 'bucetinha', 'bucetinhas', 'boceta', 'bocetas', 'bocetinha', 'xoxota', 'xoxotas', 'xereca', 'xerecas', 'ppk', 'bct',
+    'caralho', 'caralhos', 'cacete', 'cacetes', 'pica', 'picas', 'piroca', 'pirocas', 'pau', 'paus',
+    'gozar', 'goza', 'gozei', 'gozou', 'gozando', 'gozada', 'gozadas', 'gozem',
+    'ejacular', 'ejacula', 'ejaculou', 'ejaculando', 'ejaculacao', 'ejaculada', 'ejaculado', 'eyacular', 'eyacula', 'eyaculacion',
+    'porra', 'porras', 'esperma', 'semen', 'sperm',
+    'penis', 'penes', 'peniano', 'vagina', 'vaginas', 'vaginal', 'clitoris', 'clit', 'vulva', 'vulvas', 'vulvar',
+    'seios', 'peitos', 'peituda', 'peitudas',
+    'bunda', 'bundas', 'bundao', 'bunduda', 'bundudo', 'bundinha', 'culito', 'culazo', 'culo', 'culos',
+    'nude', 'nudes', 'nudista', 'nudismo', 'naked', 'nudity',
+    'pelado', 'pelada', 'pelados', 'peladas', 'peladona', 'peladao',
+    'orgia', 'orgias', 'orgasmo', 'orgasmos', 'orgasmico', 'orgasmica', 'orgasm',
+    'gemer', 'gemendo', 'gemido', 'gemidos',
+    'masturbar', 'masturba', 'masturbou', 'masturbando', 'masturbacao', 'masturbador', 'masturbatoria', 'masturbate', 'masturbation', 'masturbating', 'punheta', 'punhetas', 'punhetar', 'handjob', 'handjobs',
+    'boquete', 'boquetes', 'blowjob', 'blowjobs',
+    'anal', 'anais', 'oral',
+    'sodomia', 'sodomizar', 'sodomizado',
+    'bukkake', 'creampie', 'creampies', 'gangbang', 'threesome', 'foursome', 'orgy', 'orgies',
+    'milf', 'gilf', 'dilf', 'onlyfans', 'fansly', 'chaturbate', 'stripchat', 'pornhub', 'xvideos', 'xnxx', 'xhamster', 'redtube', 'brazzers',
+    'dildo', 'dildos', 'vibrador', 'vibradores', 'vibrator', 'vibrators', 'sextoy', 'dirty talk', 'dirtytalk',
+    'striptease', 'stripper', 'strippers',
+    'sadomaso', 'sadomasoquismo', 'bdsm', 'dominatrix', 'femdom', 'findom', 'bondage', 'spanking', 'fisting', 'felacao',
+    'voyeur', 'voyeurismo', 'exibicionismo', 'exibicionista',
+    'swing', 'swinger', 'swingers', 'cuckold', 'cuckolding', 'hotwife', 'cuckquean',
+    'fetiche', 'fetiches', 'fetichismo', 'fetichista', 'fetish', 'fetishes', 'kink', 'kinky',
+    'tesao', 'tesaos', 'tesudo', 'tesuda', 'tesudos', 'tesudas',
+    'cu', 'cus', 'cuzinho', 'cuzinhos', 'cuzada', 'cuzao', 'cuzudo', 'anus', 'butthole',
+    'escroto', 'testiculos', 'testiculo', 'testicles', 'scrotum', 'glande',
+    'fuck', 'fucks', 'fucked', 'fucking', 'fucker', 'fuckers', 'motherfucker',
+    'cum', 'cums', 'cumming', 'cumshot', 'cumshots', 'jizz',
+    'pussy', 'pussies', 'cunt', 'cunts', 'twat', 'cock', 'cocks', 'dick', 'dicks', 'ballsack',
+    'boob', 'boobs', 'tits', 'titties', 'nipple', 'nipples', 'areola', 'areolas',
+    'ass', 'asses', 'booty', 'butt',
+    'horny', 'erotic', 'intercourse', 'penetration', 'penetrating', 'penetrate',
+    'deepthroat', 'rimjob', 'footjob', 'titjob',
+    'conno', 'verga', 'vergas', 'polla', 'pollas', 'pene', 'pija', 'pijas', 'cojones', 'teta', 'tetas', 'pezon', 'pezones',
+    'paja', 'pajear', 'pajero', 'pajera', 'mamada', 'mamadas', 'mamar', 'mamando', 'mamou', 'chupar', 'chupando', 'chupou', 'chupada', 'chupadas',
+    'follar', 'folla', 'follo', 'follando', 'follada', 'follador', 'folladora', 'culear', 'culea', 'culeando', 'culiar',
+    'correrse', 'desnudo', 'desnuda', 'desnudos', 'desnudas', 'desnudarse', 'desnudar',
+    'cachondo', 'cachonda', 'cachondear', 'calenturiento', 'calenturienta',
+    'golfa', 'golfas', 'zorra', 'zorras', 'punneta', 'joder', 'jode', 'jodido', 'jodida', 'jodiendo', 'jodete'
+  ];
+  var EXPLICIT_RE = new RegExp('\\b(?:' + EXPLICIT_TERMS.join('|') + '|69)\\b');
+  function findExplicitWord(text) {
+    var s = normText(text);
+    if (!s) return '';
+    var m = EXPLICIT_RE.exec(s);
+    return m ? m[0] : '';
+  }
+  var ADULT_ONLY_TAGS = (function () {
+    var casualSet = {};
+    var out = {};
+    ['pt', 'en', 'es'].forEach(function (lg) {
+      (TAG_LIB_CASUAL[lg] || []).forEach(function (x) { casualSet[normText(x)] = true; });
+    });
+    ['pt', 'en', 'es'].forEach(function (lg) {
+      (TAG_LIB_ADULT[lg] || []).forEach(function (x) {
+        var n = normText(x);
+        if (!casualSet[n]) out[n] = x;
+      });
+    });
+    return out;
+  })();
+  function createRating(mode) {
+    var m = mode != null ? mode : state.createMode;
+    return m === 'adult' ? 'adult' : 'casual';
+  }
+  function tagLibrary(mode) {
+    var rating = createRating(mode);
+    var lib = rating === 'adult' ? TAG_LIB_ADULT : TAG_LIB_CASUAL;
+    return lib[lang()] || lib.pt;
   }
   function tagListFromInput() {
     var el = $('#cTags');
     return String(el ? el.value : '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+  }
+  function updateTagHint() {
+    var el = $('#cTagHint');
+    if (el) el.textContent = t(createRating() === 'adult' ? 'create.tags_lib_hint_adult' : 'create.tags_lib_hint_casual');
   }
   function renderTagLib() {
     var box = $('#cTagLib');
@@ -3372,14 +3526,57 @@
     renderTagLib();
   }
   function setCreateHeader(editing) {
+    var adult = createRating() === 'adult';
     var title = $('#createTitle'), sub = $('#createSub'), save = $('#createSave');
-    if (title) title.textContent = t(editing ? 'create.edit_title' : 'create.title');
-    if (sub) sub.textContent = t(editing ? 'create.sub_edit' : 'create.sub');
-    if (save) save.textContent = t(editing ? 'create.save_edit' : 'create.save');
+    if (title) title.textContent = t(editing ? 'create.edit_title' : (adult ? 'create.title_adult' : 'create.title_casual'));
+    if (sub) sub.textContent = t(editing ? 'create.sub_edit' : (adult ? 'create.sub_adult' : 'create.sub_casual'));
+    if (save) save.textContent = t(editing ? 'create.save_edit' : (adult ? 'create.save_adult' : 'create.save_casual'));
   }
-  function openCreate(from) {
+  function applyCreateModeUI(editing) {
+    var rating = createRating();
+    var seg = $('#cModeSeg'), lock = $('#cModeLock');
+    if (seg) seg.classList.toggle('hidden', !!editing);
+    if (lock) {
+      lock.classList.toggle('hidden', !editing);
+      lock.textContent = t('create.mode_locked', { mode: t('tag.' + rating) });
+    }
+    $$('#cModeSeg .mode-opt').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-create-mode') === rating);
+    });
+    setCreateHeader(!!editing);
+    updateTagHint();
+    renderTagLib();
+  }
+  function openCreateModeChooser(from) {
+    state.createFrom = from || 'home';
+    openModal(
+      '<h3>' + esc(t('create.choose_title')) + '</h3>' +
+      '<p>' + esc(t('create.choose_sub')) + '</p>' +
+      '<div class="create-mode-pick">' +
+        '<button type="button" class="mode-card casual" id="pickModeCasual" data-create-mode="casual">' +
+          '<span class="mode-badge casual">' + esc(t('tag.casual')) + '</span>' +
+          '<span class="mode-info"><b>' + esc(t('create.mode_casual')) + '</b><small>' + esc(t('create.mode_casual_desc')) + '</small></span>' +
+        '</button>' +
+        '<button type="button" class="mode-card adult" id="pickModeAdult" data-create-mode="adult">' +
+          '<span class="mode-badge adult">' + esc(t('tag.adult')) + '</span>' +
+          '<span class="mode-info"><b>' + esc(t('create.mode_adult')) + '</b><small>' + esc(t('create.mode_adult_desc')) + '</small></span>' +
+        '</button>' +
+      '</div>' +
+      '<div class="modal-actions"><button class="btn outline" id="createModeCancel">' + esc(t('confirm.cancel')) + '</button></div>'
+    );
+    $('#createModeCancel').onclick = closeModal;
+    $$('#modalRoot [data-create-mode]').forEach(function (b) {
+      b.onclick = function () {
+        var mode = b.getAttribute('data-create-mode') === 'adult' ? 'adult' : 'casual';
+        closeModal();
+        openCreate(from, mode);
+      };
+    });
+  }
+  function openCreate(from, mode) {
     state.createFrom = from || 'home';
     state.editCharId = null;
+    state.createMode = mode === 'adult' ? 'adult' : 'casual';
     state.pickingAccent = 0;
     state.createAvatar = '';
     $('#cName').value = '';
@@ -3402,8 +3599,7 @@
     $('#cVoice').value = 'auto';
     var cf = $('#cFile'); if (cf) cf.value = '';
     updateAvatarPreview('');
-    setCreateHeader(false);
-    renderTagLib();
+    applyCreateModeUI(false);
     renderAccents();
     showScreen('create');
   }
@@ -3413,6 +3609,7 @@
     if (!c) return;
     state.createFrom = from || 'chat';
     state.editCharId = c.id;
+    state.createMode = c.rating === 'adult' ? 'adult' : 'casual';
     state.createAvatar = /^data:image\//i.test(c.avatar || '') ? c.avatar : '';
     var acc = 0;
     if (c.grad && c.grad.length === 2) {
@@ -3439,8 +3636,7 @@
     $('#cVoice').value = (c.voice && VOICE_TUNING[c.voice]) ? c.voice : 'auto';
     var cf = $('#cFile'); if (cf) cf.value = '';
     updateAvatarPreview(c.avatar || '');
-    setCreateHeader(true);
-    renderTagLib();
+    applyCreateModeUI(true);
     renderAccents();
     showScreen('create');
   }
@@ -3453,7 +3649,84 @@
     }).join('');
   }
 
-  function createCharacter() {
+  // Checagem de conteudo explicito no modo casual. Retorna { field, word } ou null.
+  function casualFieldIssue(fields) {
+    var checks = [
+      ['create.name', fields.name],
+      ['create.profession', fields.profession],
+      ['create.tagline', fields.brief],
+      ['create.physical', fields.physical],
+      ['create.feelings', fields.feelings],
+      ['create.moments', fields.moments],
+      ['create.scenario', fields.scenario],
+      ['create.persona', fields.persona],
+      ['create.speech', fields.speech],
+      ['create.greeting', fields.greeting],
+      ['create.tags', (fields.tags || []).join(', ')]
+    ];
+    for (var i = 0; i < checks.length; i++) {
+      var w = findExplicitWord(checks[i][1]);
+      if (w) return { field: checks[i][0], word: w };
+    }
+    var tags = fields.tags || [];
+    for (var j = 0; j < tags.length; j++) {
+      if (ADULT_ONLY_TAGS[normText(tags[j])]) return { field: 'create.tags', word: tags[j] };
+    }
+    var av = String(fields.avatar || '');
+    if (av && !/^data:image\//i.test(av)) {
+      var uw = findExplicitWord(av);
+      if (uw) return { field: 'create.avatar', word: uw };
+    }
+    return null;
+  }
+  // Heuristica de pele (bloqueio de foto explicita no modo casual): YCbCr/RGB classico.
+  function skinRatioFromPixels(data, w, h) {
+    if (!data || !data.length) return 0;
+    var total = Math.min(Math.floor(data.length / 4), (w && h) ? (w * h) : 999999);
+    if (total < 64) return 0;
+    var step = Math.max(1, Math.floor(total / 4096));
+    var skin = 0, counted = 0;
+    for (var i = 0; i < total; i += step) {
+      var o = i * 4;
+      var r = data[o], g = data[o + 1], b = data[o + 2];
+      counted++;
+      var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      if (r > 95 && g > 40 && b > 20 && (mx - mn) > 15 && Math.abs(r - g) > 15 && r > g && r > b) skin++;
+    }
+    return counted ? skin / counted : 0;
+  }
+  function looksNudePixels(data, w, h) {
+    return skinRatioFromPixels(data, w, h) >= 0.52;
+  }
+  function imageLooksNudeDataUrl(src) {
+    return new Promise(function (resolve) {
+      var done = false;
+      function finish(v) { if (!done) { done = true; resolve(!!v); } }
+      try {
+        if (!/^data:image\//i.test(String(src || '')) || typeof Image === 'undefined' || typeof document === 'undefined') { finish(false); return; }
+        var img = new Image();
+        img.onload = function () {
+          try {
+            var nw = img.naturalWidth || img.width || 64, nh = img.naturalHeight || img.height || 64;
+            var w = 64, h = Math.max(1, Math.round(64 * nh / nw));
+            var cv = document.createElement('canvas');
+            if (!cv || typeof cv.getContext !== 'function') { finish(false); return; }
+            cv.width = w; cv.height = h;
+            var ctx = cv.getContext('2d');
+            if (!ctx || typeof ctx.getImageData !== 'function' || typeof ctx.drawImage !== 'function') { finish(false); return; }
+            ctx.drawImage(img, 0, 0, w, h);
+            var px = ctx.getImageData(0, 0, w, h).data;
+            finish(looksNudePixels(px, w, h));
+          } catch (e) { finish(false); }
+        };
+        img.onerror = function () { finish(false); };
+        img.src = src;
+        setTimeout(function () { finish(false); }, 1200);
+      } catch (e) { finish(false); }
+    });
+  }
+
+  async function createCharacter() {
     var name = ($('#cName').value || '').trim();
     var ageRaw = ($('#cAge').value || '').trim();
     var age = ageRaw ? parseInt(ageRaw, 10) : 24;
@@ -3473,6 +3746,7 @@
     var persona = ($('#cPersona').value || '').trim();
     var emoji = ($('#cEmoji').value || '').trim() || '✨';
     var avatar = state.createAvatar || ($('#cAvatar').value || '').trim();
+    var rating = createRating();
     if (!name) { toast(t('create.error_name')); return; }
     if (!ageRaw) age = parseInt(age, 10);
     if (!age || age < 18 || age > 99) { toast(t('create.error_age')); return; }
@@ -3497,8 +3771,20 @@
       grad: ACCENTS[state.pickingAccent] || ACCENTS[0],
       avatar: avatar,
       greeting: greeting || t('create.default_greeting'),
-      persona: persona || physical
+      persona: persona || physical,
+      rating: rating
     };
+    if (rating === 'casual') {
+      var issue = casualFieldIssue(fields);
+      if (issue) {
+        toast(t('create.casual_blocked', { field: t(issue.field), word: issue.word }));
+        return;
+      }
+      if (avatar && /^data:image\//i.test(avatar)) {
+        var nude = await imageLooksNudeDataUrl(avatar);
+        if (nude) { toast(t('create.casual_photo_blocked')); return; }
+      }
+    }
     if (state.editCharId) {
       var idx = -1;
       for (var i = 0; i < customChars.length; i++) if (customChars[i].id === state.editCharId) { idx = i; break; }
@@ -3506,6 +3792,7 @@
       var merged = Object.assign({}, customChars[idx], fields);
       merged.custom = true;
       merged.builtin = false;
+      merged.rating = rating;
       customChars[idx] = merged;
       saveCustomChars();
       refreshChars();
@@ -3554,6 +3841,19 @@
     var ex = String(extra || '');
     if (!fem) ex = ex.replace(/\bher\b/g, 'his').replace(/\bshe\b/g, 'he');
     return 'raw explicit photo of ' + who + ', ' + body + ' ' + ex + ', ' + tail;
+  }
+  // Prompt SFW para personagens casuais (fotos sem nudez/sexo).
+  function safePrompt(c, extra) {
+    var fem = window.hollyIsFemale ? window.hollyIsFemale(c) : true;
+    var look = String(lookOf(c) || '').replace(/\s+/g, ' ').slice(0, 180);
+    var who = fem ? ('a fictional adult woman (' + look + ')') : ('a fictional adult man (' + look + ')');
+    var ex = String(extra || '').replace(/[^\w\s,.-]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (ex) ex = ex.replace(EXPLICIT_RE, '');
+    var tail = 'safe for work photo, fully clothed, casual outfit, natural light, candid, film photo, realistic, no nudity';
+    return 'flattering SFW portrait photo of ' + who + (ex ? ', ' + ex : '') + ', ' + tail;
+  }
+  function charPrompt(c, extra) {
+    return (c && c.rating === 'adult') ? explicitPrompt(c, extra) : safePrompt(c, extra);
   }
   function bioOf(c) {
     if (lang() === 'pt') return c.persona || charBrief(c) || '';
@@ -3678,8 +3978,10 @@
   }
 
   function runPose(c, pose, customPrompt, customLabel) {
+    var casual = c.rating !== 'adult';
     var label = customLabel || (pose ? t(pose.key) : t('prof.image'));
-    var prompt = customPrompt || explicitPrompt(c, pose ? pose.prompt : 'nude selfie looking at the camera, full body');
+    var prompt = customPrompt || (casual ? safePrompt(c, 'smiling portrait, casual outfit') : explicitPrompt(c, pose ? pose.prompt : 'nude selfie looking at the camera, full body'));
+    if (casual && findExplicitWord(prompt)) { toast(t('create.casual_prompt_blocked')); return; }
     var token = { cancelled: false };
     openModal(
       '<h3>' + esc(t('pose.title', { name: c.name })) + '</h3>' +
@@ -3694,6 +3996,7 @@
           model: (S.imgProvider === 'horde' ? S.hordeImgModel : S.imgModel),
           size: S.imgSize || '512x768',
           token: token,
+          sfw: casual,
           onProgress: function (m) { var el = $('#poseStatus'); if (el) el.textContent = m; }
         });
         if (token.cancelled) throw new Error('Cancelled');
@@ -3907,6 +4210,7 @@
       model: (S.imgProvider === 'horde' ? S.hordeImgModel : S.imgModel),
       size: S.imgSize || '512x768',
       token: token,
+      sfw: c.rating !== 'adult',
       onProgress: function (m) { var el = $('#phoneStatus'); if (el && ph.busy) el.textContent = m; }
     }).then(function (dataUrl) {
       if (token.cancelled) throw new Error('Cancelled');
@@ -4284,8 +4588,9 @@
       });
       $('#phoneGen').onclick = function () {
         var poses = window.HOLLY_POSES || [];
-        var pose = poses[Math.floor(Math.random() * poses.length)];
-        var prompt = explicitPrompt(c, pose ? pose.prompt : 'nude selfie looking at the camera, full body');
+        var prompt = (c.rating === 'adult')
+          ? explicitPrompt(c, (function () { var pose = poses[Math.floor(Math.random() * poses.length)]; return pose ? pose.prompt : 'nude selfie looking at the camera, full body'; })())
+          : safePrompt(c, 'smiling portrait, casual outfit, phone selfie');
         phoneGen(c, prompt, false);
       };
     } else if (app === 'gps') {
@@ -4352,7 +4657,7 @@
       if (igGen) igGen.onclick = function () {
         var post = d.posts[ph.post];
         if (!post) return;
-        phoneGen(c, explicitPrompt(c, 'nude selfie looking at the camera, ' + post.caption), true);
+        phoneGen(c, (c.rating === 'adult') ? explicitPrompt(c, 'nude selfie looking at the camera, ' + post.caption) : safePrompt(c, 'candid portrait, casual outfit, ' + post.caption), true);
       };
     } else if (app === 'youtube') {
       $$('.yt-row').forEach(function (row) {
@@ -4396,9 +4701,14 @@
     );
     $('#pickCancel').onclick = closeModal;
     $$('#pickGrid .pg').forEach(function (el) {
-      el.onclick = function () {
+      el.onclick = async function () {
         var idx = parseInt(el.getAttribute('data-idx'), 10) || 0;
-        state.createAvatar = imgs[idx];
+        var picked = imgs[idx];
+        if (createRating() === 'casual' && await imageLooksNudeDataUrl(picked)) {
+          toast(t('create.casual_photo_blocked'));
+          return;
+        }
+        state.createAvatar = picked;
         var urlIn = $('#cAvatar'); if (urlIn) urlIn.value = '';
         updateAvatarPreview(state.createAvatar);
         closeModal();
@@ -4421,7 +4731,14 @@
             cv.width = Math.max(1, Math.round(w * sc));
             cv.height = Math.max(1, Math.round(h * sc));
             cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-            state.createAvatar = cv.toDataURL('image/jpeg', 0.82);
+            var outUrl = cv.toDataURL('image/jpeg', 0.82);
+            if (createRating() === 'casual') {
+              try {
+                var pts = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+                if (looksNudePixels(pts, cv.width, cv.height)) { toast(t('create.casual_photo_blocked')); return; }
+              } catch (e2) {}
+            }
+            state.createAvatar = outUrl;
           } catch (e) { state.createAvatar = raw; }
           updateAvatarPreview(state.createAvatar);
         };
@@ -4522,7 +4839,7 @@
     });
 
     // home
-    $('#homeCreate').onclick = function () { openCreate('home'); };
+    $('#homeCreate').onclick = function () { openCreateModeChooser('home'); };
     $('#search').addEventListener('input', function (e) { state.search = e.target.value || ''; renderHome(); });
     $('#chips').addEventListener('click', function (e) {
       var chip = e.target.closest('.chip');
@@ -4643,7 +4960,14 @@
 
     // create screen
     $('#createBack').onclick = function () { showScreen(state.createFrom || 'home'); };
-    if ($('#imagineCreate')) $('#imagineCreate').onclick = function () { openCreate('me'); };
+    if ($('#cModeSeg')) $('#cModeSeg').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-create-mode]');
+      if (!b) return;
+      if (state.editCharId) return;
+      state.createMode = b.getAttribute('data-create-mode') === 'adult' ? 'adult' : 'casual';
+      applyCreateModeUI(false);
+    });
+    if ($('#imagineCreate')) $('#imagineCreate').onclick = function () { openCreateModeChooser('me'); };
     if ($('#openSettings')) $('#openSettings').onclick = function () { showScreen('settings'); };
     if ($('#settingsBack')) $('#settingsBack').onclick = function () { showScreen('me'); };
     $('#cTagLib').addEventListener('click', function (e) {
@@ -4840,6 +5164,22 @@
     getSettings: function () { return S; },
     getSessions: function () { return sessions; },
     getCustomChars: function () { return customChars; },
+    openCreateModeChooser: openCreateModeChooser,
+    openCreate: openCreate,
+    openEditChar: openEditChar,
+    createCharacter: createCharacter,
+    createRating: createRating,
+    tagLibrary: tagLibrary,
+    findExplicitWord: findExplicitWord,
+    casualFieldIssue: casualFieldIssue,
+    looksNudePixels: looksNudePixels,
+    skinRatioFromPixels: skinRatioFromPixels,
+    imageLooksNudeDataUrl: imageLooksNudeDataUrl,
+    safePrompt: safePrompt,
+    charPrompt: charPrompt,
+    safeImgModel: safeImgModel,
+    buildSystemPrompt: buildSystemPrompt,
+    generateImage: generateImage,
     getLikes: function () { return likes; },
     getSongs: function () { return songs; },
     saveSettings: saveSettings,

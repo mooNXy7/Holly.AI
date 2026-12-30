@@ -375,8 +375,24 @@
           <button class="round-btn ghost" id="createBack" title="Voltar" data-i18n-title="chat.back">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>
           </button>
-          <div><div class="brand" id="createTitle" data-i18n="create.title">Criar personagem</div><div class="brand-sub" id="createSub" data-i18n="create.sub">Entre adultos, vale tudo</div></div>
+          <div><div class="brand" id="createTitle">Criar personagem</div><div class="brand-sub" id="createSub">Escolha a modalidade</div></div>
         </header>
+        <div class="panel create-mode-panel">
+          <div class="form-section-title" data-i18n="create.mode_title">Tipo de personagem</div>
+          <div class="create-mode-seg" id="cModeSeg">
+            <button type="button" class="mode-opt" id="cModeCasual" data-create-mode="casual">
+              <span class="mode-badge casual">Casual</span>
+              <b data-i18n="create.mode_casual">Personagem casual</b>
+              <small data-i18n="create.mode_casual_short">Sem palavras explícitas · fotos SFW</small>
+            </button>
+            <button type="button" class="mode-opt" id="cModeAdult" data-create-mode="adult">
+              <span class="mode-badge adult">+18</span>
+              <b data-i18n="create.mode_adult">Personagem +18</b>
+              <small data-i18n="create.mode_adult_short">Sem censura · palavras e fotos explícitas</small>
+            </button>
+          </div>
+          <div class="create-mode-lock hidden" id="cModeLock"></div>
+        </div>
         <div class="panel">
           <div class="form-section-title" data-i18n="create.section_identity">Identidade</div>
           <div class="row two">
@@ -452,7 +468,7 @@
         </div>
         <div class="panel">
           <div class="form-section-title" data-i18n="create.tags_lib">Biblioteca de tags</div>
-          <p class="hint" data-i18n="create.tags_lib_hint">Toque nas tags que combinam com o personagem. Elas definem fetiches, clima e o jeito do bot.</p>
+          <p class="hint" id="cTagHint">Toque nas tags que combinam com o personagem.</p>
           <div id="cTagLib" class="tag-lib"></div>
           <div class="field" style="margin-top:10px"><label data-i18n="create.tags">Tags (separadas por vírgula)</label><input id="cTags" class="input" placeholder="Putaria, Nudes, Romance"></div>
         </div>
@@ -475,7 +491,7 @@
           <div class="field"><label data-i18n="create.accent">Cor</label>
             <div id="cAccents" class="accents"></div>
           </div>
-          <button class="btn primary block" id="createSave" data-i18n="create.save">Criar e começar a conversar</button>
+          <button class="btn primary block" id="createSave">Criar e começar a conversar</button>
         </div>
         <div class="bottom-pad"></div>
       </section>
@@ -575,6 +591,7 @@
 <script src="i18n_v59.js"></script>
 <script src="i18n_v62.js"></script>
 <script src="i18n_v63.js"></script>
+<script src="i18n_v64.js"></script>
 <script src="account_config.js"></script>
 <script src="i18n_account.js"></script>
 <script src="seed.js"></script>

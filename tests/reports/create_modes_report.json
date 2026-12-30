@@ -1,0 +1,83 @@
+{
+  "date": "2026-12-30T16:37:48.591Z",
+  "total": 15,
+  "passed": 15,
+  "failed": 0,
+  "results": [
+    {
+      "name": "filtro casual bloqueia termos explicitos pt/en/es",
+      "ok": true,
+      "detail": "21 termos bloqueados"
+    },
+    {
+      "name": "filtro casual nao bloqueia palavras suaves nem falsos positivos",
+      "ok": true,
+      "detail": "19 termos permitidos"
+    },
+    {
+      "name": "casualFieldIssue valida campos, tags adultas e URL",
+      "ok": true,
+      "detail": "campos/tags/url ok"
+    },
+    {
+      "name": "heuristica de pele bloqueia imagem explicita sintetica",
+      "ok": true,
+      "detail": "heuristica ok"
+    },
+    {
+      "name": "safeImgModel troca modelo NSFW por SFW no casual",
+      "ok": true,
+      "detail": "modelos ok"
+    },
+    {
+      "name": "botao + abre escolha casual/+18",
+      "ok": true,
+      "detail": "chooser ok"
+    },
+    {
+      "name": "modo casual: titulo, tags suaves e sem tags adultas",
+      "ok": true,
+      "detail": "75 tags casuais"
+    },
+    {
+      "name": "troca para +18 na tela de criacao: titulo e tags adultas",
+      "ok": true,
+      "detail": "troca de modo ok"
+    },
+    {
+      "name": "casual bloqueia palavra explicita e tag adulta ao salvar",
+      "ok": true,
+      "detail": "bloqueios ok: Modo casual: \"onlyfans\" não é permitido em Tags (separadas por vírgula). Remova ou crie um personagem +18."
+    },
+    {
+      "name": "casual cria personagem, salva rating e aparece com selo casual",
+      "ok": true,
+      "detail": "id custom_1798648665882_765 rating casual"
+    },
+    {
+      "name": "+18 cria com palavras e tags explicitas sem bloqueio",
+      "ok": true,
+      "detail": "adulto custom_1798648667118_103"
+    },
+    {
+      "name": "buildChars preserva rating dos dois custom chars",
+      "ok": true,
+      "detail": "ratings preservados"
+    },
+    {
+      "name": "edicao trava modalidade e mantem rating adulto",
+      "ok": true,
+      "detail": "modo travado ok"
+    },
+    {
+      "name": "safePrompt/charPrompt e prompt de sistema diferem por rating",
+      "ok": true,
+      "detail": "prompts ok"
+    },
+    {
+      "name": "generateImage: casual forca nsfw=false e modelo SFW; +18 mantem NSFW",
+      "ok": true,
+      "detail": "pollinations e horde ok"
+    }
+  ]
+}

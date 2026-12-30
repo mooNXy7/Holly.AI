@@ -1,0 +1,91 @@
+// Holly.Ai v5.6.0 — criacao em duas modalidades: personagem casual (SFW, com filtro) e +18 (sem censura).
+(function () {
+  var extra = {
+    pt: {
+      'me.about': 'v5.6.0 · Só para +18 · Todos os personagens são adultos fictícios. Conversas e imagens ficam salvas apenas no seu aparelho.',
+      'create.mode_title': 'Tipo de personagem',
+      'create.mode_casual': 'Personagem casual',
+      'create.mode_casual_short': 'Sem palavras explícitas · fotos SFW',
+      'create.mode_casual_desc': 'Conversa leve e romântica, tags suaves, filtro de palavras explícitas e fotos sem nudez.',
+      'create.mode_adult': 'Personagem +18',
+      'create.mode_adult_short': 'Sem censura · palavras e fotos explícitas',
+      'create.mode_adult_desc': 'Sem censura em palavras nem em fotos, tags adultas e explícitas, tudo liberado.',
+      'create.mode_locked': 'Modalidade fixa: {mode}. Para trocar, crie outro personagem.',
+      'create.choose_title': 'Criar personagem',
+      'create.choose_sub': 'Escolha a modalidade do novo personagem.',
+      'create.title_casual': 'Criar personagem casual',
+      'create.title_adult': 'Criar personagem +18',
+      'create.sub_casual': 'Leve, sem palavras explícitas e com fotos SFW',
+      'create.sub_adult': 'Sem censura em palavras nem em fotos',
+      'create.save_casual': 'Criar personagem casual',
+      'create.save_adult': 'Criar personagem +18',
+      'create.tags_lib_hint_casual': 'Toque nas tags suaves que combinam com o personagem. Palavras explícitas são bloqueadas no modo casual.',
+      'create.tags_lib_hint_adult': 'Toque nas tags adultas e explícitas. No +18 vale tudo: palavras e fotos sem censura.',
+      'create.casual_blocked': 'Modo casual: "{word}" não é permitido em {field}. Remova ou crie um personagem +18.',
+      'create.casual_photo_blocked': 'Modo casual: foto bloqueada por parecer explícita. Escolha uma foto SFW ou crie um personagem +18.',
+      'create.casual_prompt_blocked': 'Modo casual: descreva uma cena SFW. Palavras explícitas não são permitidas.',
+      'chat.mode.casual': 'Casual',
+      'chat.mode.casual_desc': 'Sem conteúdo explícito, só carinho e romance.',
+      'sheet.casual_sub': 'Fotos SFW, sem nudez'
+    },
+    en: {
+      'me.about': 'v5.6.0 · 18+ only · All characters are fictional adults. Chats and images stay on your device only.',
+      'create.mode_title': 'Character type',
+      'create.mode_casual': 'Casual character',
+      'create.mode_casual_short': 'No explicit words · SFW photos',
+      'create.mode_casual_desc': 'Light, romantic chat, soft tags, explicit-word filter and no nude photos.',
+      'create.mode_adult': '+18 character',
+      'create.mode_adult_short': 'Uncensored · explicit words and photos',
+      'create.mode_adult_desc': 'No word or photo censorship, adult and explicit tags, everything allowed.',
+      'create.mode_locked': 'Fixed mode: {mode}. To switch, create another character.',
+      'create.choose_title': 'Create character',
+      'create.choose_sub': 'Pick the mode for your new character.',
+      'create.title_casual': 'Create casual character',
+      'create.title_adult': 'Create +18 character',
+      'create.sub_casual': 'Light, no explicit words, SFW photos only',
+      'create.sub_adult': 'No censorship in words or photos',
+      'create.save_casual': 'Create casual character',
+      'create.save_adult': 'Create +18 character',
+      'create.tags_lib_hint_casual': 'Tap the soft tags that fit your character. Explicit words are blocked in casual mode.',
+      'create.tags_lib_hint_adult': 'Tap the adult and explicit tags. In +18 mode everything is allowed: words and photos uncensored.',
+      'create.casual_blocked': 'Casual mode: "{word}" is not allowed in {field}. Remove it or create a +18 character.',
+      'create.casual_photo_blocked': 'Casual mode: photo blocked because it looks explicit. Pick an SFW photo or create a +18 character.',
+      'create.casual_prompt_blocked': 'Casual mode: describe an SFW scene. Explicit words are not allowed.',
+      'chat.mode.casual': 'Casual',
+      'chat.mode.casual_desc': 'No explicit content — just affection and romance.',
+      'sheet.casual_sub': 'SFW photos, no nudity'
+    },
+    es: {
+      'me.about': 'v5.6.0 · Solo para +18 · Todos los personajes son adultos ficticios. Las conversaciones e imágenes se guardan solo en tu dispositivo.',
+      'create.mode_title': 'Tipo de personaje',
+      'create.mode_casual': 'Personaje casual',
+      'create.mode_casual_short': 'Sin palabras explícitas · fotos SFW',
+      'create.mode_casual_desc': 'Charla ligera y romántica, etiquetas suaves, filtro de palabras explícitas y fotos sin desnudos.',
+      'create.mode_adult': 'Personaje +18',
+      'create.mode_adult_short': 'Sin censura · palabras y fotos explícitas',
+      'create.mode_adult_desc': 'Sin censura en palabras ni fotos, etiquetas adultas y explícitas, todo permitido.',
+      'create.mode_locked': 'Modalidad fija: {mode}. Para cambiarla, crea otro personaje.',
+      'create.choose_title': 'Crear personaje',
+      'create.choose_sub': 'Elige la modalidad del nuevo personaje.',
+      'create.title_casual': 'Crear personaje casual',
+      'create.title_adult': 'Crear personaje +18',
+      'create.sub_casual': 'Ligero, sin palabras explícitas y con fotos SFW',
+      'create.sub_adult': 'Sin censura en palabras ni en fotos',
+      'create.save_casual': 'Crear personaje casual',
+      'create.save_adult': 'Crear personaje +18',
+      'create.tags_lib_hint_casual': 'Toca las etiquetas suaves que encajen con el personaje. Las palabras explícitas se bloquean en modo casual.',
+      'create.tags_lib_hint_adult': 'Toca las etiquetas adultas y explícitas. En +18 todo vale: palabras y fotos sin censura.',
+      'create.casual_blocked': 'Modo casual: "{word}" no está permitido en {field}. Quítalo o crea un personaje +18.',
+      'create.casual_photo_blocked': 'Modo casual: foto bloqueada por parecer explícita. Elige una foto SFW o crea un personaje +18.',
+      'create.casual_prompt_blocked': 'Modo casual: describe una escena SFW. No se permiten palabras explícitas.',
+      'chat.mode.casual': 'Casual',
+      'chat.mode.casual_desc': 'Sin contenido explícito, solo cariño y romance.',
+      'sheet.casual_sub': 'Fotos SFW, sin desnudos'
+    }
+  };
+  window.HOLLY_I18N = window.HOLLY_I18N || {};
+  Object.keys(extra).forEach(function (lg) {
+    var base = window.HOLLY_I18N[lg] || (window.HOLLY_I18N[lg] = {});
+    Object.keys(extra[lg]).forEach(function (k) { base[k] = extra[lg][k]; });
+  });
+})();

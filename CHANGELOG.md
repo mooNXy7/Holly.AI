@@ -1,5 +1,18 @@
 # Changelog — Holly.Ai
 
+## v5.6.0 — 2026-12-30 (code 24)
+
+- **Criar personagem em duas modalidades**: os botões de criar abrem a escolha entre **Personagem casual** e **Personagem +18**. A tela de criação mostra o seletor de modalidade (oculto na edição, com aviso de modalidade fixa) e ajusta título, subtítulo, botão e biblioteca de tags.
+- **Tags separadas**: `TAG_LIB_CASUAL` (suaves: Namorada, Amiga, Romântico, Leal, Doce, Submisso etc.) e `TAG_LIB_ADULT` (Sexo, Anal, Oral, BDSM, OnlyFans, Nudes etc.), por pt/en/es.
+- **Modo casual com censura de palavras**: filtro `EXPLICIT_TERMS` (pt/en/es, sem acento, com limites de palavra) valida nome, profissão, tagline, físico, sentimentos, momentos, cenário, persona, fala, saudação, tags e URL do avatar; tags adultas exclusivas são bloqueadas no casual. Toast indica campo e palavra.
+- **Modo casual com censura de fotos**: avatar vindo de upload/galeria passa por heurística de pele (`skinRatioFromPixels`/`looksNudePixels`, bloqueia ≥52% de pele); geração usa `safePrompt` e `safeImgModel` (troca modelo NSFW por `AlbedoBase XL (SDXL)` no Horde ou `flux` no Pollinations), com `nsfw=false`/`censor_nsfw=true`. Prompts explícitos digitados no casual são bloqueados. Colar URL com termo explícito é bloqueado.
+- **Modo +18 sem censura**: nenhum filtro de palavras, fotos ou prompts; `explicitPrompt` e `nsfw=true`/`censor_nsfw=false` como antes.
+- **Chat por rating**: personagem casual usa prompt de sistema SFW (sem diretiva explícita, redireciona o assunto em vez de recusar), modal de modo só oferece "Casual", chips rápidos suaves, grade de poses explícitas escondida, geração de fotos (galeria do telefone, Instagram, pose) usa prompt SFW; +18 mantém tudo.
+- **Persistência**: `rating: 'adult' | 'casual'` salvo em `holly_custom_v1`; `buildChars` preserva adulto e normaliza ausente para casual. Selo casual/+18 em Meus personagens e cards.
+- **i18n**: novo `i18n_v64.js` pt/en/es e CSS do seletor/modal/selos.
+- **Testes**: `tests/test_create_modes.js` em jsdom real com o app completo — 15/15 (filtro pt/en/es e falsos positivos, campos/tags/URL, heurística de pele, `safeImgModel`, seletor, tags por modo, bloqueios casual, criação casual e +18, persistência, edição travada, prompts de sistema e geração Pollinations/Horde). Relatório em `tests/reports/create_modes_report.json`.
+- Validado antes no build de teste `5.6.0-test` (`ai.holly.app.test`, code 24). Build de produção: `Holly.Ai-5.6.0.apk`, code 24.
+
 ## v5.5.0 — 2026-12-30
 
 - **Classificação dos 103 bots**: cada personagem recebeu `rating` (`casual` = 48, `adult` = 55). `more-mika-idol` ficou como Casual.

@@ -961,3 +961,23 @@ select.hs-native{position:absolute !important;width:1px !important;height:1px !i
   .set-group-title{margin-top:14px}
   .gear-btn{width:38px;height:38px}
 }
+
+/* v5.6.0 — criação em duas modalidades (casual / +18) */
+.create-mode-pick{display:flex;flex-direction:column;gap:10px;margin:10px 0 4px}
+.create-mode-pick .mode-card{display:flex;flex-direction:row;align-items:center;gap:12px;padding:12px 13px;border-radius:16px}
+.create-mode-pick .mode-card .mode-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.create-mode-pick .mode-card.casual{border-color:rgba(255,255,255,.2)}
+.create-mode-pick .mode-card.adult{border-color:rgba(255,60,90,.45);background:rgba(255,60,90,.09)}
+.mode-badge{display:inline-flex;align-items:center;justify-content:center;min-width:46px;padding:5px 9px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;flex:none}
+.mode-badge.casual{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#efe6f8}
+.mode-badge.adult{background:rgba(255,60,90,.18);border:1px solid rgba(255,60,90,.5);color:#ff9aaa}
+.create-mode-seg{display:flex;gap:10px}
+.create-mode-seg .mode-opt{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:11px 11px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);color:var(--text);min-width:0}
+.create-mode-seg .mode-opt b{font-size:12.5px;line-height:1.25}
+.create-mode-seg .mode-opt small{font-size:10.5px;line-height:1.35;color:var(--muted)}
+.create-mode-seg .mode-opt[data-create-mode="casual"].active{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.07)}
+.create-mode-seg .mode-opt[data-create-mode="adult"].active{border-color:rgba(255,60,90,.72);background:rgba(255,60,90,.13)}
+.create-mode-lock{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--muted);font-size:12px;line-height:1.45}
+.my-char-rating{margin-left:6px;font-size:9px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;padding:2px 6px;border-radius:999px;vertical-align:middle}
+.my-char-rating.casual{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);color:#e8d8f7}
+.my-char-rating.adult{background:rgba(255,60,90,.16);border:1px solid rgba(255,60,90,.45);color:#ff9aaa}
